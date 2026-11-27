@@ -137,7 +137,7 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.post(self.a,'/llm/download',dict(model='https://attacker.example')).status_code,400)
         with closing(sqlite3.connect(self.workspaces.get(alice['id']).db)) as conn:self.assertEqual(ai_settings(conn)['auto_approve'],1)
         with closing(sqlite3.connect(self.workspaces.get(bob['id']).db)) as conn:self.assertEqual(ai_settings(conn)['auto_approve'],1)
-        self.assertIn(b'Local AI',self.a.get('/admin?view=settings').data)
+        self.assertIn(b'AI settings',self.a.get('/admin?view=settings').data)
         self.post(self.a,'/announcement',dict(text='Date: November 11, 2026. Public event.'))
         self.assertEqual(self.post(self.b,'/llm/batch',dict(mode='automatic')).status_code,400)
         self.assertEqual(self.post(self.a,'/llm/batch',dict(mode='automatic',user_id=bob['id'])).status_code,303)
@@ -192,10 +192,10 @@ class PortalTests(unittest.TestCase):
         self.assertIsNone(self.a.get('/u/'+user['id']+'/feed').headers.get('X-Frame-Options'))
         custom=self.a.get('/u/'+user['id']+'/feed?accent=%23123456&font_size=22&show_origin=0')
         self.assertIn(b'font-size:22px',custom.data);self.assertIn(b'a{color:#123456}',custom.data)
-        self.assertNotIn(b'<span class="platform">',custom.data)
+        self.assertNotIn(b'<span class="news-platform">',custom.data)
         default=self.a.get('/u/'+user['id']+'/feed')
         self.assertNotIn(b'font-size:22px',default.data)
-        self.assertIn(b'<span class="platform">',default.data)
+        self.assertIn(b'<span class="news-platform">',default.data)
         nested=self.a.get('/u/'+user['id']+'/embed-demo?accent=%23123456&show_origin=0')
         self.assertIn(('src="/u/'+user['id']+'/feed?accent=%23123456&amp;show_origin=0"').encode(),nested.data)
         invalid=self.a.get('/u/'+user['id']+'/feed?accent=%3Cscript%3E&font_size=999')
@@ -309,7 +309,9 @@ class PortalTests(unittest.TestCase):
         calls=[]
         def exchange(*args,**kwargs):
             calls.append(1)
-            return dict(access_token='alice-private-token',expires_in=3600,scope='r_organization_social,rw_organization_admin')
+            if args[0].startswith('https://api.linkedin.com/'):
+                return dict(elements=[],paging=dict(total=0))
+            return dict(access_token='alice-private-token',expires_in=3600,scope='r_organization_social,rw_organization_admin,w_organization_social')
         wa.oauth.config_getter=lambda:config; wa.oauth.request=exchange
         response=self.post(self.a,'/linkedin/connect',{})
         self.assertEqual(response.status_code,303)
@@ -319,7 +321,7 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.b.get('/linkedin/callback?'+urlencode(dict(state=state,code='code'))).status_code,400)
         self.assertEqual(calls,[])
         self.assertEqual(self.a.get('/linkedin/callback?'+urlencode(dict(state=state,code='code'))).status_code,200)
-        self.assertEqual(calls,[1])
+        self.assertEqual(calls,[1,1])
         files=list(wa.oauth.credentials.directory.glob('*.json'))
         self.assertEqual(len(files),1)
         self.assertFalse(wb.oauth.credentials.directory.exists())
@@ -330,7 +332,7 @@ class PortalTests(unittest.TestCase):
         state=parse_qs(urlparse(response.location).query)['state'][0]
         self.post(self.a,'/logout',{})
         self.assertEqual(self.a.get('/linkedin/callback?'+urlencode(dict(state=state,code='code'))).status_code,400)
-        self.assertEqual(calls,[1])
+        self.assertEqual(calls,[1,1])
 
     def test_google_invalid_claims_duplicate_parameters_and_expired_state(self):
         state=self.google_begin(self.a)
@@ -352,6 +354,12 @@ class PortalTests(unittest.TestCase):
         with closing(sqlite3.connect(self.workspaces.get(alice['id']).db)) as conn:
             row=conn.execute('SELECT enabled,recipient FROM notification_settings').fetchone()
             self.assertEqual(row,(0,'alice@example.com'))
-        self.assertEqual(self.post(self.a,'/notifications',dict(channel='email',recipient='other@example.com')).status_code,403)
+        self.assertEqual(self.post(self.a,'/notifications',dict(channel='email',recipient='other@example.com')).status_code,303)
+        with closing(sqlite3.connect(self.workspaces.get(alice['id']).db)) as conn:
+            self.assertEqual(conn.execute('SELECT recipient FROM notification_settings').fetchone()[0],'other@example.com')
+        bob=self.register(self.b,'bob@example.com')
+        with closing(sqlite3.connect(self.workspaces.get(bob['id']).db)) as conn:
+            row=conn.execute('SELECT recipient FROM notification_settings').fetchone()
+            self.assertTrue(row is None or row[0]!='other@example.com')
 
 from urllib.parse import urlencode

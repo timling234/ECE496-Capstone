@@ -81,11 +81,23 @@ class OperationsTests(unittest.TestCase):
         with self.assertRaises(ValueError):DevTools(self.runtime).submit('all')
 
     def test_jobs_timeout_redaction_and_concurrency(self):
-        """Verifies FR-10: timeout handling, secret masking and concurrent-run refusal."""
+        """Verifies FR-10: timeout handling, secret masking and parallel offline jobs."""
         tools=DevTools(self.runtime,enabled=True,timeout=1)
-        tools.active=True
-        with self.assertRaises(ValueError):tools.submit('all')
-        tools.active=False
+        import threading
+        entered=threading.Barrier(3);release=threading.Event()
+        def delayed(*args,**kwargs):
+            entered.wait(3);release.wait(3)
+            return subprocess.CompletedProcess(args[0],0,stdout='fixture',stderr='')
+        with patch('src.dev_tools.subprocess.run',side_effect=delayed):
+            tools.submit('store');first=tools.thread
+            tools.submit('filter');second=tools.thread
+            try:
+                entered.wait(3)
+                self.assertEqual(set(tools.running),{'store','filter'})
+                with self.assertRaises(ValueError):tools.submit('store')
+                self.assertTrue(tools.can_submit('duplicates'))
+            finally:release.set();first.join(5);second.join(5)
+            self.assertFalse(tools.active)
         with patch.dict(os.environ,{'ASAP_ADMIN_PASSWORD':'SYNTHETIC_PRIVATE_VALUE','ASAP_COOKIE_SECURE':'1'}),patch('src.dev_tools.subprocess.run',side_effect=subprocess.TimeoutExpired('allowlisted',1,output=b'SYNTHETIC_PRIVATE_VALUE')) as child:
             tools.submit('all');tools.thread.join(5)
             row=tools.history()[0]

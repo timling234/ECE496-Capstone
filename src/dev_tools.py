@@ -82,11 +82,21 @@ class DevTools:
     def __init__(self,runtime,enabled=False,publisher=None,timeout=180):
         self.runtime=runtime;self.db=runtime.db;self.enabled=enabled
         self.publisher=publisher or BlueskyTestPublisher();self.timeout=timeout
-        self.lock=threading.Lock();self.active=False;self.thread=None
+        self.lock=threading.RLock();self.running={};self.thread=None
         with closing(sqlite3.connect(self.db)) as conn:
             conn.execute('CREATE TABLE IF NOT EXISTS dev_runs (id TEXT PRIMARY KEY,test_id TEXT,status TEXT,started_at REAL,duration REAL,output TEXT)')
             conn.execute("UPDATE dev_runs SET status='INTERRUPTED',output='Application restarted before this task completed' WHERE status='RUNNING'")
             conn.commit()
+
+    @property
+    def active(self):
+        with self.lock:return bool(self.running)
+
+    def can_submit(self,test_id):
+        with self.lock:
+            return (test_id not in self.running and
+                    (sum(key in TESTS for key in self.running)<4 if test_id in TESTS
+                     else not any(key in LIVE for key in self.running)))
 
     def redact(self,output):
         secrets=[os.environ.get(k,'') for k in os.environ if any(t in k.upper() for t in ('PASSWORD','SECRET','TOKEN'))]
@@ -120,13 +130,18 @@ class DevTools:
             if test_id=='e2e-bluesky' and not any(s.provider.platform=='bluesky' and s.provider.account==account for s in self.runtime.sources()):
                 raise ValueError('E2E requires the configured retrieval source to match the explicit test account')
         with self.lock:
-            if self.active:raise ValueError('Another development task is running; wait for completion')
-            self.active=True
-        identity=str(uuid.uuid4())
-        with closing(sqlite3.connect(self.db)) as conn:
-            conn.execute('INSERT INTO dev_runs VALUES (?,?,?, ?,0,?)',(identity,test_id,'RUNNING',time.time(),''));conn.commit()
-        self.thread=threading.Thread(target=self._run,args=(identity,test_id,text),name='asap-development',daemon=True)
-        self.thread.start();return identity
+            if not self.can_submit(test_id):raise ValueError('This test is already running or all execution slots are busy')
+            identity=str(uuid.uuid4())
+            self.running[test_id]=identity
+            try:
+                with closing(sqlite3.connect(self.db,timeout=15)) as conn:
+                    conn.execute('INSERT INTO dev_runs VALUES (?,?,?, ?,0,?)',(identity,test_id,'RUNNING',time.time(),''));conn.commit()
+                self.thread=threading.Thread(target=self._run,args=(identity,test_id,text),name='asap-development-'+test_id,daemon=True)
+                self.thread.start()
+            except Exception:
+                self.running.pop(test_id,None)
+                raise
+        return identity
 
     def _run(self,identity,test_id,text):
         start=time.monotonic();status='PASS';output=''
@@ -170,7 +185,9 @@ class DevTools:
             # Provider exception messages and session bodies can contain secrets.
             status='FAIL';output='Task failed ('+type(error).__name__+'). Check local configuration/provider status.'
         finally:
-            with closing(sqlite3.connect(self.db,timeout=15)) as conn:
-                conn.execute('UPDATE dev_runs SET status=?,duration=?,output=? WHERE id=?',
-                    (status,time.monotonic()-start,self.redact(output),identity));conn.commit()
-            with self.lock:self.active=False
+            try:
+                with closing(sqlite3.connect(self.db,timeout=15)) as conn:
+                    conn.execute('UPDATE dev_runs SET status=?,duration=?,output=? WHERE id=?',
+                        (status,time.monotonic()-start,self.redact(output),identity));conn.commit()
+            finally:
+                with self.lock:self.running.pop(test_id,None)

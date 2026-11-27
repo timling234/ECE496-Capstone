@@ -40,8 +40,13 @@ def reconcile(conn):
             eligible=[p for p in members if p['candidate_status']=='candidate' and not p['publication_blocked'] and not p['source_unavailable']]
             if eligible:
                 rank={platform:i for i,platform in enumerate(cfg['order'])}
-                winner=min(eligible,key=lambda p:(rank.get(p['platform'],len(rank)),p.get('created_at') or '',p['post_id']))
-                decide(conn,winner['platform'],winner['post_id'],'approve',actor='duplicates:priority',transaction=False)
+                winner=min(eligible,key=lambda p:(rank.get(p['platform'],len(rank)),p['editorial_status']!='approved',p.get('created_at') or '',p['post_id']))
+                if winner['editorial_status']=='approved':
+                    for other in members:
+                        if other is not winner and other['editorial_status']!='rejected':
+                            decide(conn,other['platform'],other['post_id'],'reject',actor='duplicates:priority',transaction=False)
+                else:
+                    decide(conn,winner['platform'],winner['post_id'],'approve',actor='duplicates:priority',transaction=False)
         else:
             # Existing complete human resolutions survive the upgrade.
             approved=[p for p in members if p['editorial_status']=='approved']

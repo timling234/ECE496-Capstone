@@ -1,5 +1,6 @@
 """FR-7/FR-10: compact operations console, no external design code."""
 import json
+import time
 from datetime import datetime, timezone
 from urllib.parse import quote
 from .source_config import identity as source_identity, find_source
@@ -103,13 +104,14 @@ def render_console(posts,history,settings,config,session,view,esc,card,runtime=N
         else:
             runs=devtools.history(); latest={}
             for run in runs:latest.setdefault(run['test_id'],run)
-            body+='<div class="notice">Development only. Offline regression uses temporary fixtures. Live integration makes actual API requests; publishing creates a real test-account post.</div><section class="panel"><h2>Offline Regression</h2>'+form('/dev-task',{'test_id':'all'},'Run All Regression Tests',devtools.active)+'<table><tr><th>Test group</th><th>FR / component</th><th>Previous result</th><th>Duration</th><th>Last run</th><th>Action</th></tr>'
+            body+='<div class="notice">Development only. Offline regression uses temporary fixtures. Live integration makes actual API requests; publishing creates a real test-account post.</div><section class="panel"><h2>Offline Regression</h2>'+form('/dev-task',{'test_id':'all'},'Run All Regression Tests',not devtools.can_submit('all'))+'<table><tr><th>Test group</th><th>FR / component</th><th>Previous result</th><th>Duration</th><th>Last run</th><th>Action</th></tr>'
             for identity,(name,fr,pattern) in TESTS.items():
                 run=latest.get(identity,{})
-                body+='<tr><td>'+esc(name)+'</td><td>'+esc(fr)+'</td><td>'+badge(run.get('status','Not run'))+'</td><td>'+('%.2fs'%run['duration'] if run else '—')+'</td><td>'+esc(stamp(run.get('started_at')) if run else '—')+'</td><td>'+form('/dev-task',{'test_id':identity},'Run',devtools.active)+'</td></tr>'
-            body+='</table></section><section class="panel"><h2>Local AI judgment</h2><p>Six text cases: original MSRG captions, ordinary updates and obvious test/mistake posts. Shows expected vs actual decisions and reasons. No publishing or social API calls; images/video are not visually analyzed.</p>'+form('/dev-task',{'test_id':'local-ai-judgment'},'Run local AI judgment test',devtools.active)+'</section><section class="panel"><h2>Live Integration</h2>'
+                duration=('<span class="fetch-spinner" aria-hidden="true"></span><span role="status">%.1fs</span>'%max(0,time.time()-run['started_at']) if run.get('status')=='RUNNING' else '%.2fs'%run['duration'] if run else '—')
+                body+='<tr data-test-id="'+identity+'"><td>'+esc(name)+'</td><td>'+esc(fr)+'</td><td>'+badge(run.get('status','Not run'))+'</td><td data-test-duration>'+duration+'</td><td>'+esc(stamp(run.get('started_at')) if run else '—')+'</td><td>'+form('/dev-task',{'test_id':identity},'Run',not devtools.can_submit(identity))+'</td></tr>'
+            body+='</table></section><section class="panel"><h2>Local AI judgment</h2><p>Six text cases: original MSRG captions, ordinary updates and obvious test/mistake posts. Shows expected vs actual decisions and reasons. No publishing or social API calls; images/video are not visually analyzed.</p>'+form('/dev-task',{'test_id':'local-ai-judgment'},'Run local AI judgment test',not devtools.can_submit('local-ai-judgment'))+'</section><section class="panel"><h2>Live Integration</h2>'
             for identity in ('live-bluesky','live-x'):
-                body+='<p>'+esc(LIVE[identity][0])+' · <small>'+esc(LIVE[identity][1])+'</small> '+form('/dev-task',{'test_id':identity},'Run live fetch',devtools.active)+'</p>'
+                body+='<p>'+esc(LIVE[identity][0])+' · <small>'+esc(LIVE[identity][1])+'</small> '+form('/dev-task',{'test_id':identity},'Run live fetch',not devtools.can_submit(identity))+'</p>'
             account,password=credentials()
             body+='</section><section class="panel"><h2>Bluesky test post generator</h2><p>Explicit test account: <b>'+esc(account or 'Not configured')+'</b> · '+badge('Ready' if account and password else 'Credentials needed')+'</p><p><small>Publishing is independent of configured retrieval sources. Credentials never enter the browser.</small></p><form method="post" action="/dev-task"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="test_id" value="publish-bluesky"><label>Text<br><textarea name="text" rows="3" maxlength="300" required placeholder="Bluesky test post text"></textarea></label><br><button '+('disabled' if not account or not password or devtools.active else '')+'>Publish Test Post</button></form><p>'+form('/dev-task',{'test_id':'e2e-bluesky'},'Run Bluesky E2E Test',not account or not password or devtools.active)+'<small>Real post → fetch → candidate; never auto-approves.</small></p></section>'
             if not account or not password:body+='<p class="notice">One-time local setup: python run_app.py --configure-bluesky-test. Enter the test handle and app password in the terminal; never paste credentials here.</p>'

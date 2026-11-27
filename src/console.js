@@ -244,6 +244,9 @@
     const buttons = [...form.querySelectorAll('button')];
     const fetchButton=url.pathname==='/fetch' ? buttons[0] : null;
     const fetchLabel=fetchButton?.innerHTML;
+    const testDuration=url.pathname==='/dev-task' ? form.closest('[data-test-id]')?.querySelector('[data-test-duration]') : null;
+    const previousDuration=testDuration?.innerHTML;
+    if(testDuration)testDuration.innerHTML='<span class="fetch-spinner" aria-hidden="true"></span>Starting…';
     if(fetchButton){fetchButton.innerHTML='<span class="fetch-spinner" aria-hidden="true"></span>Fetching…';fetchButton.setAttribute('aria-busy','true');}
     const body = new URLSearchParams(new FormData(form));
     if (event.submitter?.name) body.set(event.submitter.name, event.submitter.value);
@@ -268,6 +271,7 @@
     } catch (_) { toast('Could not confirm the result. Check the connection before trying again.', true); }
     finally {
       if (automatic && !saved) { const input = form.elements.namedItem(automatic); if (input?.type === 'checkbox') input.checked = input.defaultChecked; }
+      if(!saved && testDuration)testDuration.innerHTML=previousDuration;
       if(!saved && fetchButton){fetchButton.innerHTML=fetchLabel;fetchButton.removeAttribute('aria-busy');}
       if (!saved) form.querySelectorAll('input[type=radio]').forEach(input => input.checked = input.defaultChecked);
       delete form.dataset.autoCheckbox;

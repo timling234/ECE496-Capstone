@@ -63,7 +63,7 @@ class IntegrationUITests(unittest.TestCase):
         self.assertNotIn('Different announcement',self.get('/feed'))
         self.post('/action',dict(csrf=self.csrf,platform='x',post_id='C',action='approve'))
         feed=self.get('/feed')
-        self.assertIn('news-track',feed);self.assertIn('Different announcement',feed)
+        self.assertIn('news-carousel',feed);self.assertIn('Different announcement',feed)
         self.assertNotIn('Select &amp;',feed);self.assertNotIn('/action',feed)
         mock=self.get('/embed-demo');self.assertIn('src="/feed"',mock);self.assertIn('mock-news',mock)
         with self.client.open(self.base+'/feed') as response:self.assertIsNone(response.headers.get('X-Frame-Options'))
