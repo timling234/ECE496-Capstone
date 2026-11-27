@@ -206,6 +206,21 @@
       form.requestSubmit();
     }
   });
+  function chooseLinkedInAccount(form) {
+    posting=true;clearTimeout(timer);
+    const dialog=document.createElement('dialog');
+    dialog.style.cssText='max-width:440px;width:calc(100% - 48px);box-sizing:border-box;border:1px solid #ccd5df;border-radius:14px;padding:26px;color:#172b3d;box-shadow:0 18px 70px #0004';
+    dialog.innerHTML='<h2 style="margin-top:0">Sign in with your LinkedIn account</h2><p>Open LinkedIn and sign in with the account you want to connect. If another account is signed in, sign out there first.</p><p><a href="https://www.linkedin.com/uas/login" target="_blank" rel="noopener noreferrer">Open LinkedIn sign-in ↗</a></p><p><small>Return here after signing in. Your existing ASAP sources are kept.</small></p><div style="display:flex;gap:10px;margin-top:20px"><button type="button" data-continue>I signed in — continue</button><button type="button" data-cancel>Cancel</button></div>';
+    dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+    dialog.querySelector('[data-continue]').onclick=()=>{
+      let field=form.querySelector('input[name="account_confirmed"]');
+      if(!field){field=document.createElement('input');field.type='hidden';field.name='account_confirmed';form.append(field);}
+      field.value='1';dialog.close('continue');showConnection(form,'linkedin');
+    };
+    dialog.addEventListener('close',()=>{dialog.remove();if(dialog.returnValue!=='continue'){posting=false;schedule();}});
+    document.body.append(dialog);dialog.showModal();
+    window.open('https://www.linkedin.com/uas/login','asap_linkedin_signin','popup,width=600,height=760');
+  }
   function showConnection(form, provider) {
     const name={linkedin:'LinkedIn',bluesky:'Bluesky',x:'X'}[provider];
     posting=true;dirty=true;clearTimeout(timer);form.dataset.connecting='true';
@@ -236,7 +251,9 @@
     if(url.origin===location.origin && connection){
       event.preventDefault();if(posting || form.dataset.connecting)return;
       if(event.submitter?.name){const field=document.createElement('input');field.type='hidden';field.name=event.submitter.name;field.value=event.submitter.value;form.append(field);}
-      showConnection(form,connection[1]);return;
+      if(connection[1]==='linkedin')chooseLinkedInAccount(form);
+      else showConnection(form,connection[1]);
+      return;
     }
     if (url.origin !== location.origin || ['/logout','/linkedin/pages','/linkedin/select'].includes(url.pathname)) return;
     event.preventDefault(); if (posting) return;
