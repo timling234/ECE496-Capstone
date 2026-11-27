@@ -151,6 +151,13 @@
   document.addEventListener('lostpointercapture',event=>{if(duplicateDrag?.pointerId===event.pointerId)finishDuplicateDrag(true);});
   document.addEventListener('keydown',event=>{if(event.key==='Escape' && duplicateDrag)finishDuplicateDrag(true);});
   document.addEventListener('click', async event => {
+    const resetFeed=event.target.closest('[data-reset-feed-controls]');
+    if(resetFeed){
+      const controls=resetFeed.closest('[data-feed-controls]');
+      controls.querySelectorAll('[name="feed_platform"]').forEach(input=>input.checked=true);
+      for(const [name,value] of Object.entries({feed_layout:'combined',feed_width:100,feed_width_unit:'%',feed_height:620}))controls.querySelector('[name="'+name+'"]').value=value;
+      updateFeed();return;
+    }
     const move=event.target.closest('[data-duplicate-move]');
     if(move){
       const row=move.closest('[data-duplicate-platform]'),list=row.parentElement,step=Number(move.dataset.duplicateMove);
