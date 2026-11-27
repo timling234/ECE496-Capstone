@@ -77,7 +77,40 @@ class SocialTests(unittest.TestCase):
         return state,result
 
     def callback(self,client,provider,state,**extra):
-        return client.get('/'+provider+'/callback?'+urlencode(dict(state=state,code='fixture-code',**extra)))
+        url='/'+provider+'/callback?'+urlencode(dict(state=state,code='fixture-code',**extra))
+        result=client.get(url)
+        if provider=='bluesky' and result.status_code==200:
+            for _ in range(200):
+                progress=client.get('/bluesky/callback?'+urlencode(dict(state=state,progress='1')))
+                if progress.json['status']!='connecting':break
+                time.sleep(.01)
+            result=client.get(url)
+        return result
+
+    def test_bluesky_repeated_callback_shares_one_exchange_and_shows_progress(self):
+        import threading
+        entered,release=threading.Event(),threading.Event()
+        state,_=self.start(self.a,'bluesky')
+        original=self.social.complete
+        def delayed(*args):
+            entered.set();release.wait(3);return original(*args)
+        self.social.complete=delayed
+        url='/bluesky/callback?'+urlencode(dict(state=state,code='fixture-code',iss=BSKY))
+        try:
+            first=self.a.get(url);self.assertTrue(entered.wait(1))
+            self.assertEqual(first.status_code,200)
+            self.assertIn(b'60000',first.data);self.assertIn(b'connection-retry" hidden',first.data)
+            self.assertEqual(self.a.get(url).status_code,200)
+            self.assertEqual(len(self.calls),1)  # PAR only; no second job.
+            nonce=self.a.get_cookie('asap_connect_bluesky',path='/bluesky/callback').value
+            self.b.set_cookie('asap_connect_bluesky',nonce,path='/bluesky/callback')
+            self.assertEqual(self.b.get(url).status_code,400)
+            release.set()
+            self.assertEqual(self.callback(self.a,'bluesky',state,iss=BSKY).status_code,303)
+            count=len(self.calls)
+            self.assertEqual(self.a.get(url).status_code,303)
+            self.assertEqual(len(self.calls),count)
+        finally:release.set()
 
     def test_x_authorize_pkce_scopes_and_no_client_secret_in_browser(self):
         state,result=self.start(self.a,'x')

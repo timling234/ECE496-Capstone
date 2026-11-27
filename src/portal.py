@@ -44,6 +44,8 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
     workspaces = Workspaces(db.parent / 'workspaces', accounts, default, start_workers)
     handler_class = make_handler(db, password, port=5000, runtime=runtime, linkedin_oauth=default.oauth)
     social = SocialOAuth()
+    connection_jobs = {}
+    connection_lock = threading.RLock()
     reviewer = AutomationReviewer()
     models = ModelManager(reviewer.model)
     legacy_sessions = {}
@@ -416,6 +418,63 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                        else 'Authorization could not start. Return to Sources and try again later.')
             return document('Connection unavailable','<p>'+esc(message)+'</p><a href="/admin?view=sources">Back to Sources</a>',400)
 
+    def bluesky_callback():
+        # One exchange per login attempt. A repeated provider redirect joins the
+        # existing job rather than consuming the one-time code a second time.
+        state=request.args.get('state','')
+        owner=g.session['token_hash'] if g.user else None
+        nonce=request.cookies.get('asap_connect_bluesky','')
+        with connection_lock:
+            for key,old in list(connection_jobs.items()):
+                if old['expires']<time.time() and old['status']!='connecting':
+                    del connection_jobs[key]
+            job=connection_jobs.get(state)
+            if job:
+                if job['owner']!=owner or not nonce or not secrets.compare_digest(job['nonce'],nonce):
+                    abort(400)
+            else:
+                if request.args.get('progress')=='1':abort(400)
+                try:
+                    if any(len(request.args.getlist(k))!=1 for k in ('state','code','iss')) or 'error' in request.args:
+                        raise ValueError('Invalid callback')
+                    if len(connection_jobs)>=200:raise ValueError('Too many connections')
+                    pending=social.consume('bluesky',state,nonce,owner)
+                    legacy=Adapter(pending['workspace']).oauth_session_cookie(pending['session']) if pending['owner'] is None else None
+                    job=dict(owner=owner,nonce=nonce,status='connecting',expires=time.time()+600,legacy=legacy)
+                    connection_jobs[state]=job
+                    code,issuer=request.args['code'],request.args['iss']
+                    def finish():
+                        try:
+                            social.complete(pending,code,issuer)
+                            result='complete'
+                        except Exception:
+                            result='error'
+                        with connection_lock:job['status']=result
+                    threading.Thread(target=finish,daemon=True).start()
+                except Exception:
+                    return document('Connection unsuccessful','<p>The connection expired or was declined. Please return to Sources and Authenticate again.</p><a href="/admin?view=sources">Back to Sources</a>',400)
+            status=job['status']
+        target='/admin?view=sources&'+('notice=Account+connected.+Automatic+polling+remains+off+for+new+sources.' if status=='complete' else 'notice=Bluesky+could+not+be+connected.+Please+Authenticate+again.')
+        if request.args.get('progress')=='1':
+            response=app.json.response(dict(status=status,target=target if status!='connecting' else None))
+        elif status=='error':
+            response=document('Connection unsuccessful','<p>Bluesky could not be connected. Please return to Sources and Authenticate again.</p><a href="/admin?view=sources">Back to Sources</a>',400)
+        elif status=='complete':
+            response=redirect(target,303)
+        else:
+            poll='/bluesky/callback?'+urlencode(dict(state=state,progress='1'))
+            response=document('Connecting to Bluesky','''<style>@keyframes spin{to{transform:rotate(360deg)}}.connect-spinner{display:inline-block;width:24px;height:24px;border:3px solid #c5d9ee;border-top-color:#1767b2;border-radius:50%;animation:spin 1s linear infinite}</style>
+                <div role="status" aria-live="polite"><span class="connect-spinner" aria-hidden="true"></span><p id="connection-message">Finishing your connection… Please don’t refresh your browser.</p></div>
+                <p id="connection-retry" hidden>This is taking longer than expected. You can keep waiting or <a href="/admin?view=sources">return to Sources to start again</a>.</p>
+                <script>(()=>{const url='''+json.dumps(poll)+''';history.replaceState(null,'',url.replace('&progress=1',''));
+                setTimeout(()=>{document.getElementById('connection-retry').hidden=false},60000);
+                async function check(){try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();const job=await r.json();if(job.target){location.replace(job.target);return}}
+                catch(e){document.getElementById('connection-message').textContent='Connection interrupted. Rechecking… Please don’t refresh your browser.'}setTimeout(check,1500)}check()})();</script>''')
+        if job.get('legacy'):response.headers.add('Set-Cookie',job['legacy'])
+        response.headers['Cache-Control']='no-store'
+        response.headers['Referrer-Policy']='no-referrer'
+        return response
+
     @app.get('/<provider>/callback')
     def social_callback(provider):
         # LinkedIn retains its existing callback handler.
@@ -423,6 +482,8 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
             return editorial('linkedin/callback')
         if provider not in ('x','bluesky'):
             abort(404)
+        if provider=='bluesky':
+            return bluesky_callback()
         try:
             if any(len(request.args.getlist(k))!=1 for k in ('state',)) or len(request.args.getlist('code'))>1:
                 raise ValueError('Invalid callback')
