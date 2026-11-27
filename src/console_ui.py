@@ -6,6 +6,7 @@ from .source_config import identity as source_identity, find_source
 from .dev_tools import TESTS, LIVE, credentials
 
 STYLE="""
+.fetch-spinner{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:6px;animation:fetch-spin .85s linear infinite}@keyframes fetch-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.fetch-spinner{animation-duration:2s}}
 [hidden]{display:none!important}.post-delete{position:absolute;right:10px;top:7px;margin:0}.post-delete button{background:transparent;color:#c62828;font-size:20px;width:32px;height:32px;padding:0}.post-delete button:hover{background:#fce8e8}article:has(.post-delete)>.post-status{margin-right:38px}.post-select{display:block;margin-bottom:8px}.post-bulk-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.post-bulk-toolbar label{margin-right:12px}
 
 .duplicate-priority li{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border:1px solid #d8e0e8;border-radius:6px;margin:6px 0}.duplicate-priority li{cursor:grab;touch-action:none;user-select:none}.duplicate-priority li.dragging{cursor:grabbing;background:#eaf3ff;border-color:#6a9bd2;box-shadow:0 3px 10px #0002}.duplicate-grip{color:#8191a3;margin-right:10px}.duplicate-priority button{margin-left:5px}.ai-suggestion{background:#f1f6fb;border-left:3px solid #7397c4;padding:10px;margin:12px 0}
@@ -38,7 +39,7 @@ def render_console(posts,history,settings,config,session,view,esc,card,runtime=N
     connection_choices=connection_choices or []
     csrf=session['csrf']
     def form(route,fields,label,disabled=False):
-        return '<form method="post" action="'+route+'"><input type="hidden" name="csrf" value="'+csrf+'">'+''.join('<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">' for k,v in fields.items())+'<button'+(' disabled' if disabled else '')+'>'+esc(label)+'</button></form>'
+        return '<form method="post" action="'+route+'"><input type="hidden" name="csrf" value="'+csrf+'">'+''.join('<input type="hidden" name="'+esc(k)+'" value="'+esc(v)+'">' for k,v in fields.items())+'<button'+(' disabled' if disabled else '')+'>'+(('<span class="fetch-spinner" aria-hidden="true"></span>'+esc(label)) if route=='/fetch' and disabled else esc(label))+'</button></form>'
     def badge(value):
         cls='good' if value in ('Healthy','Running','Connected','PASS','Authenticated') else 'bad' if value in ('Error','FAIL','TIMEOUT','Reconnect required') else 'warn' if value in ('Pending Access','Waiting','RUNNING','Fetching','Queued') else ''
         return '<span class="badge '+cls+'">'+esc('Re-authentication required' if value=='Reconnect required' else value)+'</span>'
@@ -71,7 +72,8 @@ def render_console(posts,history,settings,config,session,view,esc,card,runtime=N
             friendly={401:'Credentials rejected',403:'API access denied',429:'Rate limited; wait until next due'}.get(code,
                 {'ReconnectRequired':'Access could not be renewed. Re-authenticate this account.','FileNotFoundError':'Local token file missing','URLError':'Network connection failed','TimeoutError':'Provider request timed out','ValueError':'Invalid provider/configuration response'}.get(s.get('error_type'),''))
             if friendly:error+=' · '+friendly
-            actions=(form('/fetch',{'source_key':key},'Fetch Now')+form('/source-toggle',{'source_key':key},'Disable' if s.get('enabled') else 'Enable')) if s.get('account') and not s.get('draft') and (platform!='linkedin' or s.get('connection_id')) else ''
+            fetching=s.get('status') in ('Fetching','Queued')
+            actions=(form('/fetch',{'source_key':key},s['status']+'…' if fetching else 'Fetch Now',fetching)+form('/source-toggle',{'source_key':key},'Disable' if s.get('enabled') else 'Enable')) if s.get('account') and not s.get('draft') and (platform!='linkedin' or s.get('connection_id')) else ''
             remove='<form method="post" action="/source-remove"><input type="hidden" name="csrf" value="'+csrf+'"><input type="hidden" name="source_key" value="'+esc(key)+'"><button aria-label="Remove source" title="Remove source">&#10006;&#65038;</button></form>'
             if s.get('authentication')!='Authenticated' or query.get('reauth_source',[''])[0]==key:
                 actions+=form('/'+platform+'/connect',{'source_key':key},'Re-authenticate' if s.get('authentication') in ('Reconnect required','Authenticated') else 'Authenticate')
