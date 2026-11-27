@@ -363,9 +363,14 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                 start(workspace.db,selected,reviewer.slot)
                 return redirect('/admin?view=testing&notice=Comparison+started.+Results+update+automatically.',303)
             if request.path=='/llm/connection':
-                from .cloud_ai import save
-                with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:save(conn,request.form)
-                return redirect('/admin?view=settings&notice=AI+connection+saved.+No+test+request+was+sent.',303)
+                from .ai_credentials import add,remove
+                with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
+                    if request.form.get('action')=='remove':
+                        remove(conn,request.form.get('key_id',''));notice='API key removed.'
+                    elif request.form.get('action')=='add':
+                        label,count=add(conn,request.form);notice=label+' connection checked. '+str(count)+' models available; choose a model above.'
+                    else:raise ValueError('Click Add to register an API key')
+                return redirect('/admin?'+urlencode(dict(view='settings',notice=notice)),303)
             if request.path=='/llm/queue':
                 with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
                     initialize_ai(conn)
@@ -373,10 +378,16 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                 if workspace.runtime:workspace.runtime.wake.set()
                 return redirect('/admin?view=pending&notice=Automatic+queue+review+setting+saved.',303)
             if request.path=='/llm/settings':
-                cfg=reviewer.config(workspace.db)
-                installed={cfg['local_model']:0} if cfg['connection']['provider']=='cloud' else models.installed(force=True)
-                with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:save_ai_settings(conn,request.form,installed)
-                return redirect('/admin?view=settings&notice=Local+AI+settings+saved.',303)
+                from .ai_credentials import selection,activate
+                cfg=reviewer.config(workspace.db);values=request.form.copy();chosen=values.get('model','')
+                with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
+                    if chosen.startswith('cloud:'):
+                        selection(conn,chosen)
+                        values['model']=cfg['local_model'];installed={cfg['local_model']:0}
+                    else:installed=models.installed(force=True)
+                    save_ai_settings(conn,values,installed)
+                    activate(conn,chosen);conn.commit()
+                return redirect('/admin?view=settings&notice=AI+settings+saved.',303)
             if request.path=='/llm/download':
                 models.download(workspace.db,request.form.get('model',''))
                 return redirect('/admin?view=settings&notice=Download+requested.+Progress+updates+automatically.+Apply+the+model+when+complete.',303)

@@ -18,7 +18,8 @@ def initialize(conn):
 def config(conn):
     initialize(conn)
     row=conn.execute('SELECT provider,base_url,model,secret FROM ai_connection WHERE id=1').fetchone() or ('local','','','')
-    return dict(provider=row[0],base_url=row[1],cloud_model=row[2],key_configured=bool(row[3]),revision=hashlib.sha256('|'.join(row).encode()).hexdigest())
+    from .ai_credentials import saved
+    return dict(provider=row[0],base_url=row[1],cloud_model=row[2],key_configured=bool(row[3]),keys=saved(conn,row),revision=hashlib.sha256('|'.join(row).encode()).hexdigest())
 
 
 def cipher(conn):

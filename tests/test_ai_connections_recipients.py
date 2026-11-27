@@ -48,6 +48,39 @@ class NewMeetingFeatures(unittest.TestCase):
         for url in ['http://example.org/v1','https://127.0.0.1/v1','https://host.internal/v1']:
             with self.assertRaises(ValueError):c.validate_url(url)
 
+    def test_added_keys_are_checked_masked_and_selected_without_more_requests(self):
+        from html import escape
+        from src import ai_credentials as keys
+        from src.ai_controls import add_key_controls,model_options
+        c.config(self.conn);self.conn.commit()
+        values=dict(platform='openrouter',api_key='private-added-key')
+        with patch.object(keys,'get_json',side_effect=[{'data':{'label':'fixture'}},{'data':[{'id':'test/chat-model'}]}]) as request:
+            self.assertEqual(keys.add(self.conn,values),('OpenRouter',1))
+            self.assertEqual([call.args[1] for call in request.call_args_list],['/key','/models'])
+            cfg=c.config(self.conn);key=cfg['keys'][0]
+            self.assertEqual(cfg['provider'],'local')
+            html=add_key_controls(dict(connection=cfg),'csrf',escape)
+            self.assertIn('********',html);self.assertNotIn(values['api_key'],html)
+            self.assertNotIn('private-added-key',str(cfg))
+            chosen='cloud:'+key['id']+':test/chat-model'
+            with self.conn:keys.activate(self.conn,chosen)
+            self.assertEqual(c.config(self.conn)['cloud_model'],'test/chat-model')
+            self.assertIn('selected',model_options(dict(connection=c.config(self.conn),local_model='local',model='cloud'),{'local':1},escape))
+            self.assertEqual(request.call_count,2)
+            with self.assertRaises(ValueError):keys.selection(self.conn,'cloud:'+key['id']+':unknown')
+            other=sqlite3.connect(Path(self.temp.name)/'other.sqlite3')
+            try:
+                c.config(other)
+                with self.assertRaises(ValueError):keys.selection(other,chosen)
+            finally:other.close()
+            keys.remove(self.conn,key['id'])
+            self.assertEqual(c.config(self.conn)['provider'],'local')
+            self.assertEqual(c.config(self.conn)['keys'],[])
+        with patch.object(keys,'get_json',side_effect=ValueError('Invalid key')) as request:
+            with self.assertRaises(ValueError):keys.add(self.conn,values)
+            self.assertEqual(c.config(self.conn)['keys'],[])
+            self.assertEqual(request.call_count,1)
+
     def test_comparison_bypasses_rules_records_disagreements_and_stops_after_error(self):
         model=Mock();model.review.side_effect=[dict(recommendation='approve',reason='Wrongly approved test'),RuntimeError('private key must not be logged')]
         report=compare([('mock',model)],[dict(id='test',expected='reject',text='test2')])

@@ -115,6 +115,10 @@
     });
   }
   document.addEventListener('change', event => {
+    if(event.target.matches('[data-api-platform]')){
+      const custom=event.target.closest('form').querySelector('[data-custom-api-url]');
+      custom.hidden=event.target.value!=='custom';custom.querySelector('input').required=!custom.hidden;
+    }
     if (event.target.closest('[data-feed-controls]')) {
       if(event.target.name==='feed_width_unit')document.querySelector('[name="feed_width"]').value=event.target.value==='px'?1120:100;
       updateFeed();
@@ -249,6 +253,9 @@
     event.preventDefault(); if (posting) return;
     posting = true; clearTimeout(timer);
     const buttons = [...form.querySelectorAll('button')];
+    const addKeyButton=form.matches('[data-add-api-key]') ? buttons[0] : null;
+    const addKeyLabel=addKeyButton?.innerHTML;
+    if(addKeyButton)addKeyButton.innerHTML='<span class="fetch-spinner" aria-hidden="true"></span>Checking…';
     const fetchButton=url.pathname==='/fetch' ? buttons[0] : null;
     const fetchLabel=fetchButton?.innerHTML;
     const testDuration=url.pathname==='/dev-task' ? form.closest('[data-test-id]')?.querySelector('[data-test-duration]') : null;
@@ -278,6 +285,7 @@
     } catch (_) { toast('Could not confirm the result. Check the connection before trying again.', true); }
     finally {
       if (automatic && !saved) { const input = form.elements.namedItem(automatic); if (input?.type === 'checkbox') input.checked = input.defaultChecked; }
+      if(!saved && addKeyButton){addKeyButton.innerHTML=addKeyLabel;form.elements.namedItem('api_key').value='';}
       if(!saved && testDuration)testDuration.innerHTML=previousDuration;
       if(!saved && fetchButton){fetchButton.innerHTML=fetchLabel;fetchButton.removeAttribute('aria-busy');}
       if (!saved) form.querySelectorAll('input[type=radio]').forEach(input => input.checked = input.defaultChecked);
