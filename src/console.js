@@ -41,7 +41,7 @@
     if (!main()) return;
     const active = main().dataset.busy === 'true';
     const view = new URL(location.href).searchParams.get('view') || 'dashboard';
-    if (view === 'mock' || document.querySelector('[data-account-choice]')) return;
+    if (view === 'mock') return;
     if (active || ['dashboard', 'sources', 'pending', 'testing', 'approved', 'rejected'].includes(view))
       timer = setTimeout(refresh, active ? 3000 : 15000);
   }
@@ -206,11 +206,39 @@
       form.requestSubmit();
     }
   });
+  function showConnection(form, provider) {
+    const name={linkedin:'LinkedIn',bluesky:'Bluesky',x:'X'}[provider];
+    posting=true;dirty=true;clearTimeout(timer);form.dataset.connecting='true';
+    const bar=document.createElement('div');bar.dataset.connectionProgress='';
+    bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');
+    bar.style.cssText='position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;gap:12px;padding:16px 22px;max-width:90vw;box-sizing:border-box;border:1px solid #a8c9ee;border-radius:12px;background:rgba(238,246,255,.96);color:#183b60;box-shadow:0 8px 30px #102b4930;backdrop-filter:blur(12px)';
+    const spinner=document.createElement('span');spinner.setAttribute('aria-hidden','true');
+    spinner.style.cssText='display:inline-block;width:20px;height:20px;flex-shrink:0;border:3px solid #bdd6ef;border-top-color:#1767b2;border-radius:50%';
+    if(spinner.animate)spinner.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:900,iterations:Infinity});
+    const text=document.createElement('span');text.textContent='Connecting to '+name+'… Please don’t refresh your browser.';
+    bar.append(spinner,text);document.body.append(bar);form.setAttribute('aria-busy','true');
+    form.querySelectorAll('button').forEach(button=>{if(!button.disabled){button.dataset.connectionDisabled='';button.disabled=true;}});
+    // Paint the indicator before native navigation waits for the provider handshake.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>HTMLFormElement.prototype.submit.call(form)));
+  }
+  addEventListener('pageshow',()=>{
+    if(!document.querySelector('[data-connection-progress]'))return;
+    document.querySelectorAll('[data-connection-progress]').forEach(node=>node.remove());
+    document.querySelectorAll('[data-connecting]').forEach(form=>{delete form.dataset.connecting;form.removeAttribute('aria-busy');});
+    document.querySelectorAll('[data-connection-disabled]').forEach(button=>{button.disabled=false;delete button.dataset.connectionDisabled;});
+    posting=false;dirty=false;schedule();
+  });
   document.addEventListener('submit', async event => {
     const form = event.target;
     if (form.method.toLowerCase() !== 'post') return;
     const url = new URL(form.action);
-    if (url.origin !== location.origin || url.pathname.endsWith('/connect') || ['/logout','/linkedin/pages','/linkedin/select'].includes(url.pathname)) return;
+    const connection=url.pathname.match(/^\/(linkedin|bluesky|x)\/connect$/);
+    if(url.origin===location.origin && connection){
+      event.preventDefault();if(posting || form.dataset.connecting)return;
+      if(event.submitter?.name){const field=document.createElement('input');field.type='hidden';field.name=event.submitter.name;field.value=event.submitter.value;form.append(field);}
+      showConnection(form,connection[1]);return;
+    }
+    if (url.origin !== location.origin || ['/logout','/linkedin/pages','/linkedin/select'].includes(url.pathname)) return;
     event.preventDefault(); if (posting) return;
     posting = true; clearTimeout(timer);
     const buttons = [...form.querySelectorAll('button')];
