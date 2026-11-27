@@ -99,7 +99,13 @@ class SocialTests(unittest.TestCase):
         try:
             first=self.a.get(url);self.assertTrue(entered.wait(1))
             self.assertEqual(first.status_code,200)
-            self.assertIn(b'60000',first.data);self.assertIn(b'connection-retry" hidden',first.data)
+            self.assertIn(b'/assets/connection-progress.js?v=1',first.data)
+            self.assertNotIn(b'<a ',first.data);self.assertNotIn(b'<button',first.data)
+            self.assertNotIn(b'<script>',first.data)
+            self.assertIn("script-src 'self'",first.headers['Content-Security-Policy'])
+            script=self.a.get('/assets/connection-progress.js?v=1')
+            self.assertEqual(script.status_code,200);self.assertIn(b'location.replace',script.data)
+            script.close()
             self.assertEqual(self.a.get(url).status_code,200)
             self.assertEqual(len(self.calls),1)  # PAR only; no second job.
             nonce=self.a.get_cookie('asap_connect_bluesky',path='/bluesky/callback').value

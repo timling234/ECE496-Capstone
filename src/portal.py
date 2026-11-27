@@ -433,7 +433,7 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                 if job['owner']!=owner or not nonce or not secrets.compare_digest(job['nonce'],nonce):
                     abort(400)
             else:
-                if request.args.get('progress')=='1':abort(400)
+                if request.args.get('progress')=='1':return app.json.response(dict(status='expired',target='/admin?view=sources&notice=Connection+expired.+Please+Authenticate+again.'))
                 try:
                     if any(len(request.args.getlist(k))!=1 for k in ('state','code','iss')) or 'error' in request.args:
                         raise ValueError('Invalid callback')
@@ -463,13 +463,9 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
             response=redirect(target,303)
         else:
             poll='/bluesky/callback?'+urlencode(dict(state=state,progress='1'))
-            response=document('Connecting to Bluesky','''<style>@keyframes spin{to{transform:rotate(360deg)}}.connect-spinner{display:inline-block;width:24px;height:24px;border:3px solid #c5d9ee;border-top-color:#1767b2;border-radius:50%;animation:spin 1s linear infinite}</style>
-                <div role="status" aria-live="polite"><span class="connect-spinner" aria-hidden="true"></span><p id="connection-message">Finishing your connection… Please don’t refresh your browser.</p></div>
-                <p id="connection-retry" hidden>This is taking longer than expected. You can keep waiting or <a href="/admin?view=sources">return to Sources to start again</a>.</p>
-                <script>(()=>{const url='''+json.dumps(poll)+''';history.replaceState(null,'',url.replace('&progress=1',''));
-                setTimeout(()=>{document.getElementById('connection-retry').hidden=false},60000);
-                async function check(){try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error();const job=await r.json();if(job.target){location.replace(job.target);return}}
-                catch(e){document.getElementById('connection-message').textContent='Connection interrupted. Rechecking… Please don’t refresh your browser.'}setTimeout(check,1500)}check()})();</script>''')
+            response=Response('''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connecting · ASAP</title>
+                <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f9fc;color:#172b45;font-family:system-ui,-apple-system,sans-serif}main{text-align:center;padding:40px 24px;max-width:460px}.brand{font-size:13px;font-weight:700;letter-spacing:.18em;color:#64748b;margin-bottom:32px}.spinner{width:32px;height:32px;margin:0 auto 24px;border:3px solid #dce5ef;border-top-color:#2563eb;border-radius:50%;animation:spin .9s linear infinite}h1{font-size:22px;font-weight:600;letter-spacing:-.03em;margin:0 0 12px}p{font-size:14px;line-height:1.6;color:#69768a;margin:0}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}</style></head>
+                <body><main data-connection-poll="'''+esc(poll)+'''" role="status" aria-live="polite"><div class="brand">ASAP</div><div class="spinner" aria-hidden="true"></div><h1>Connecting to Bluesky</h1><p id="connection-message">Finishing your connection.<br>Please don’t refresh your browser.</p></main><script src="/assets/connection-progress.js?v=1" defer></script></body></html>''',content_type='text/html; charset=utf-8')
         if job.get('legacy'):response.headers.add('Set-Cookie',job['legacy'])
         response.headers['Cache-Control']='no-store'
         response.headers['Referrer-Policy']='no-referrer'
