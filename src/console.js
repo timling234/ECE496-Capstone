@@ -210,12 +210,51 @@
   document.addEventListener('input', e => { if (e.target.closest('main form')) dirty = true; });
   document.addEventListener('change', e => { if (e.target.closest('main form')) dirty = true; });
   document.addEventListener('change', event => {
+    if(event.target.matches('[data-recipient-input]')){commitRecipients(event.target);return;}
     if (event.target.matches('[data-auto-submit]') || event.target.form?.matches('[data-auto-save]')) {
       const form=event.target.form;
       if (event.target.dataset.customColor) form.elements.namedItem(event.target.dataset.customColor+'_color_custom').value='1';
       if (event.target.type==='checkbox') form.dataset.autoCheckbox=event.target.name;
       form.requestSubmit();
     }
+  });
+  function saveRecipients(box,addresses) {
+    const chips=box.querySelector('[data-recipient-chips]');chips.replaceChildren();
+    for(const address of addresses){
+      const chip=document.createElement('span');chip.className='recipient-chip';chip.dataset.recipient=address;
+      const label=document.createElement('span');label.textContent=address;
+      const remove=document.createElement('button');remove.type='button';remove.dataset.removeRecipient='';remove.textContent='×';remove.setAttribute('aria-label','Remove '+address);
+      chip.append(label,remove);chips.append(chip);
+    }
+    box.querySelector('[name="recipient"]').value=addresses.join('\n');
+    const form=box.closest('form');form.dataset.recipientEdit='1';dirty=true;form.requestSubmit();
+  }
+  function commitRecipients(input) {
+    if(posting || !input.value.trim())return;
+    const box=input.closest('[data-recipients]');
+    const addresses=[...box.querySelectorAll('[data-recipient]')].map(chip=>chip.dataset.recipient);
+    const additions=input.value.split(/[,;\n]+/).map(value=>value.trim()).filter(Boolean);
+    if(additions.some(value=>value.length>254 || !/^[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+$/.test(value))){
+      input.setCustomValidity('Enter a valid email address.');input.reportValidity();return;
+    }
+    for(const address of additions)if(!addresses.some(old=>old.toLowerCase()===address.toLowerCase()))addresses.push(address);
+    if(addresses.length>20){input.setCustomValidity('Use at most 20 email addresses.');input.reportValidity();return;}
+    input.setCustomValidity('');input.value='';saveRecipients(box,addresses);
+  }
+  document.addEventListener('input',event=>{if(event.target.matches('[data-recipient-input]'))event.target.setCustomValidity('');});
+  document.addEventListener('keydown',event=>{
+    if(!event.target.matches('[data-recipient-input]'))return;
+    if(['Enter',',',';'].includes(event.key)){event.preventDefault();commitRecipients(event.target);}
+  });
+  document.addEventListener('paste',event=>{
+    if(!event.target.matches('[data-recipient-input]') || !/[,;\n]/.test(event.clipboardData?.getData('text') || ''))return;
+    setTimeout(()=>commitRecipients(event.target),0);
+  });
+  document.addEventListener('click',event=>{
+    const remove=event.target.closest('[data-remove-recipient]');
+    if(!remove || posting)return;
+    const box=remove.closest('[data-recipients]'),address=remove.closest('[data-recipient]').dataset.recipient;
+    saveRecipients(box,[...box.querySelectorAll('[data-recipient]')].map(chip=>chip.dataset.recipient).filter(value=>value!==address));
   });
   function showConnection(form, provider) {
     const name={linkedin:'LinkedIn',bluesky:'Bluesky',x:'X'}[provider];
@@ -278,6 +317,7 @@
         const note = doc.querySelector('main > .notice');
         const message = note?.textContent || 'Request accepted.'; note?.remove();
         saved = true; replace(doc); dirty = false;
+        if(form.dataset.recipientEdit)document.querySelector('[data-recipient-input]')?.focus();
         history.replaceState(null, '', clean(response.url)); toast(message);
       } else {
         toast('Your session may have expired. Sign in again to continue.', true);
