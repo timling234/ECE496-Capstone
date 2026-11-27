@@ -240,10 +240,6 @@ def make_handler(db,password,host='127.0.0.1',port=5000,runtime=None,dev_enabled
                 if not self.runtime:return self.send(400,page('LinkedIn unavailable','The source runtime is required.'))
                 if value('publish_mock')=='1' and posting_connections(self.read_config(),self.linkedin_oauth.credentials):
                     return self.redirect('/admin?view=testing&notice=LinkedIn+is+already+authorized+for+Fetch+and+test+posting.')
-                if value('account_confirmed')!='1':
-                    fields='<input type="hidden" name="csrf" value="'+esc(session['csrf'])+'"><input type="hidden" name="account_confirmed" value="1">'
-                    if value('publish_mock')=='1':fields+='<input type="hidden" name="publish_mock" value="1">'
-                    return self.send(200,page('Sign in with your LinkedIn account','<p>Open LinkedIn and sign in with the account you want to connect. If another account is signed in, sign out there first.</p><p><a href="https://www.linkedin.com/uas/login" target="_blank" rel="noopener noreferrer">Open LinkedIn sign-in ↗</a></p><form method="post" action="/linkedin/connect">'+fields+'<button>I signed in — continue</button></form><p><a href="/admin?view=sources">Cancel</a></p>'))
                 try:url,nonce=self.linkedin_oauth.begin(session,publish=value('publish_mock')=='1')
                 except ValueError as error:return self.send(400,page('LinkedIn setup required',esc(error)))
                 return self.redirect(url,oauth_cookie+'='+nonce+'; HttpOnly; SameSite=Lax; Path=/linkedin/callback; Max-Age=600'+cookie_secure)

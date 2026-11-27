@@ -202,10 +202,7 @@ class LinkedInTests(unittest.TestCase):
         self.assertIn('Authenticate',admin);self.assertNotIn('access pending',admin.lower())
         csrf=re.search('name="csrf" value="([^"]+)"',admin)[1]
         self.assertEqual(http('/linkedin/connect',{'csrf':'bad'})[0],403)
-        status,choice,_=http('/linkedin/connect',{'csrf':csrf});self.assertEqual(status,200)
-        self.assertIn('Open LinkedIn sign-in',choice)
-        self.assertEqual(self.calls,[])
-        status,_,url=http('/linkedin/connect',{'csrf':csrf,'account_confirmed':'1'});self.assertEqual(status,303)
+        status,_,url=http('/linkedin/connect',{'csrf':csrf});self.assertEqual(status,303)
         self.assertTrue(url.startswith('https://www.linkedin.com/oauth/v2/authorization?'))
         self.assertEqual(self.calls,[]) # No token exchange or provider call before OAuth callback.
         _,sources,_=http('/admin?view=sources&connect_provider=linkedin')
