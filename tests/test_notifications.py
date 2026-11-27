@@ -61,7 +61,7 @@ class NotificationTests(unittest.TestCase):
 
     def test_settings_validation_and_paused_queue(self):
         """Verifies FR-8: only a valid email channel can be enabled; disable pauses."""
-        for address in ('','bad','a@example.org\r\nBcc: bad@example.org','a@b.org,b@c.org'):
+        for address in ('','bad','a@example.org\r\nBcc: bad@example.org'):
             with self.assertRaises(ValueError):n.save_settings(self.conn,True,'email',address)
         with self.assertRaises(ValueError):n.save_settings(self.conn,True,'sms','123')
         self.enable();self.ingest();n.save_settings(self.conn,False,'email','admin@example.org')

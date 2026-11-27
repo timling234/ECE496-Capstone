@@ -23,12 +23,19 @@ def settings(conn,default_model=''):
     if result['policy'] in (LEGACY_POLICY,PREVIOUS_POLICY,TEST_DECLARATION_POLICY,PLACEHOLDER_POLICY,REPOST_POLICY):result['policy']=POLICY
     row=conn.execute('SELECT enabled FROM ai_queue_preferences WHERE id=1').fetchone()
     result['always_review']=bool(row and row[0])
+    from .cloud_ai import config
+    connection=config(conn)
+    result['local_model']=result['model']
+    result['connection']=connection
+    if connection['provider']=='cloud':
+        import hashlib
+        result['model']=connection['cloud_model']+' [cloud:'+hashlib.sha256(connection['base_url'].encode()).hexdigest()[:8]+']'
     return result
 
 
 def save(conn,values,installed):
     model=values.get('model','')
-    if model not in installed:raise ValueError('Choose an installed local model. Download it first if needed.')
+    if model not in installed and not (settings(conn).get('connection',{}).get('provider')=='cloud' and model==settings(conn)['local_model']):raise ValueError('Choose an installed local model. Download it first if needed.')
     policy=values.get('policy','').strip()
     limit=int(values.get('batch_limit') or 20)
     if not 10<=len(policy)<=4000:raise ValueError('Review policy must contain 10–4000 characters')

@@ -51,3 +51,6 @@ Thumbs.db
 
 # Local repository setup script
 setup_repo.py
+
+# Private encryption key for workspace AI credentials
+.ai-secret.key

@@ -30,6 +30,7 @@ def settings(conn):
     initialize(conn)
     row = conn.execute('SELECT enabled,channel,recipient FROM notification_settings WHERE id=1').fetchone()
     result=dict(zip(('enabled','channel','recipient'), row or (0,'email','')))
+    result['recipients']=parse_recipients(result['recipient'])
     prefs=dict(conn.execute('SELECT event,enabled FROM notification_preferences'))
     result.update({event:bool(prefs.get(event,event=='new_post')) for event in EVENTS})
     return result
@@ -39,13 +40,25 @@ def valid_email(value):
     return len(value) <= 254 and bool(re.fullmatch(r'[^\s@<>;,]+@[^\s@<>;,]+\.[^\s@<>;,]+', value))
 
 
+def parse_recipients(value):
+    addresses=[]
+    for address in re.split(r'[,;\n]+',value.strip()):
+        address=address.strip()
+        if not address:continue
+        if not valid_email(address):raise ValueError('Enter valid email addresses, one per line')
+        if address.lower() not in {a.lower() for a in addresses}:addresses.append(address)
+    if len(addresses)>20:raise ValueError('Use at most 20 notification recipients')
+    return addresses
+
+
 def save_settings(conn, enabled, channel, recipient, events=None):
     """FR-8: settings are separate from SMTP secrets; SMS explicitly deferred."""
-    recipient = recipient.strip()
+    addresses=parse_recipients(recipient)
+    recipient='\n'.join(addresses)
     if channel != 'email':
         raise ValueError('SMS is not available yet; choose Email')
-    if (enabled or recipient) and not valid_email(recipient):
-        raise ValueError('Enter one valid email address')
+    if enabled and not addresses:
+        raise ValueError('Add at least one notification email address')
     with conn:
         initialize(conn)
         conn.execute('INSERT OR REPLACE INTO notification_settings VALUES (1,?,?,?)', (int(enabled),channel,recipient))
@@ -67,7 +80,7 @@ def queue_candidates(conn, results):
             continue
         fresh = conn.execute('INSERT OR IGNORE INTO notification_seen VALUES (?,?)', (platform,post_id)).rowcount
         if fresh and config['enabled'] and config['new_post']:
-            conn.execute('INSERT INTO notification_outbox(platform,post_id,recipient) VALUES (?,?,?)', (platform,post_id,config['recipient']))
+            conn.executemany('INSERT INTO notification_outbox(platform,post_id,recipient) VALUES (?,?,?)', [(platform,post_id,address) for address in config['recipients']])
 
 
 def queue_event(conn,event,subject,version='',platform='system',post_id=None):
@@ -75,7 +88,7 @@ def queue_event(conn,event,subject,version='',platform='system',post_id=None):
     config=settings(conn)
     fresh=conn.execute('INSERT OR IGNORE INTO notification_events_seen VALUES (?,?,?)',(event,subject,str(version))).rowcount
     if fresh and config['enabled'] and config[event]:
-        conn.execute('INSERT INTO notification_outbox(platform,post_id,recipient,event) VALUES (?,?,?,?)',(platform,post_id or subject,config['recipient'],event))
+        conn.executemany('INSERT INTO notification_outbox(platform,post_id,recipient,event) VALUES (?,?,?,?)',[(platform,post_id or subject,address,event) for address in config['recipients']])
 
 
 def queue_ai_review(conn,post,model,policy):
@@ -123,7 +136,7 @@ def deliver_pending(conn, sender=None, now=None):
     rows = conn.execute("SELECT id,platform,post_id,recipient,attempts,event FROM notification_outbox WHERE state='pending' AND next_attempt<=? ORDER BY CASE event WHEN 'ai_review' THEN 0 WHEN 'reauth' THEN 1 WHEN 'duplicates' THEN 2 ELSE 3 END,id LIMIT 10", (now,)).fetchall()
     sent = 0
     for key,platform,post_id,recipient,attempts,event in rows:
-        if not config.get(event,False):
+        if not config.get(event,False) or recipient.lower() not in {a.lower() for a in config['recipients']}:
             with conn:conn.execute("UPDATE notification_outbox SET state='cancelled' WHERE id=?",(key,))
             continue
         try:

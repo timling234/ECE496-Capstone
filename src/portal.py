@@ -53,6 +53,10 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
         workspaces.restore()
 
     for workspace in [default]+[workspaces.get(uid) for uid in accounts.ids()]:
+        from .ai_evaluation import initialize as init_evaluation
+        with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
+            init_evaluation(conn)
+            conn.execute("UPDATE ai_evaluations SET status='error' WHERE status='running'");conn.commit()
         reviewer.recover(workspace.db)
         models.recover(workspace.db)
     workspaces.auto_reviewer=reviewer
@@ -240,20 +244,22 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                     if not hasattr(workspace,'devtools'):
                         workspace.devtools=DevTools(workspace.runtime,enabled=True)
                     self.devtools=workspace.devtools
-            self.ai_ready = reviewer.model.ready
             self.ai_config = reviewer.config(workspace.db)
+            self.ai_ready = reviewer.model.ready or self.ai_config['connection']['provider']=='cloud'
             self.ai_panel = None
-            if request.path=='/admin' and request.args.get('view') in ('settings','pending'):
+            if request.path=='/admin' and request.args.get('view') in ('settings','pending','testing'):
                 installed={};model_error=''
-                if request.args.get('view')=='settings':
+                if request.args.get('view') in ('settings','testing'):
                     try:installed=models.installed()
                     except Exception:model_error='Local model service unavailable. Try again later.'
                 with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
                     initialize_ai(conn)
                     batches=conn.execute('SELECT id,status,mode,total,done,applied,error FROM ai_batches ORDER BY id DESC LIMIT 5').fetchall()
                     downloads=conn.execute('SELECT model,status,progress,error FROM ai_model_downloads ORDER BY id DESC LIMIT 5').fetchall()
+                    from .ai_evaluation import latest
+                    evaluation=latest(conn)
                     conn.commit()
-                self.ai_panel=dict(config=self.ai_config,installed=installed,catalog=CATALOG,error=model_error,batches=batches,downloads=downloads)
+                self.ai_panel=dict(evaluation=evaluation,config=self.ai_config,installed=installed,catalog=CATALOG,error=model_error,batches=batches,downloads=downloads)
 
             self.feed_url = request.host_url.rstrip('/') + ('/u/'+g.user['id']+'/feed' if g.user else '/feed')
             self.path = request.full_path.rstrip('?')
@@ -289,6 +295,21 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
     def console_script():
         return Response(Path(__file__).with_name('console.js').read_text(), content_type='text/javascript; charset=utf-8')
 
+    @app.get('/llm/evaluation-report')
+    def evaluation_report():
+        workspace=workspaces.get(g.user['id']) if g.user else default
+        session=Adapter(workspace).session()
+        if not session or not session.get('authenticated'):abort(403)
+        from .ai_evaluation import latest,markdown
+        with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
+            result=latest(conn);conn.commit()
+        if not result:abort(404)
+        raw=request.args.get('format')=='json'
+        response=Response(json.dumps(result,ensure_ascii=False,indent=2) if raw else markdown(result['report']),content_type='application/json' if raw else 'text/markdown; charset=utf-8')
+        response.headers['Content-Disposition']='attachment; filename="asap-ai-comparison.'+('json' if raw else 'md')+'"'
+        response.headers['Cache-Control']='no-store'
+        return response
+
     @app.post('/llm/suggest')
     def ai_suggest():
         workspace=workspaces.get(g.user['id']) if g.user else default
@@ -306,6 +327,8 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
         except ValueError as exc:
             return document('AI review unavailable','<p>'+esc(exc)+'</p><a href="/admin?view=pending">Back to review queue</a>',400)
 
+    @app.post('/llm/evaluate')
+    @app.post('/llm/connection')
     @app.post('/llm/queue')
     @app.post('/llm/settings')
     @app.post('/llm/download')
@@ -318,6 +341,29 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
         if not secrets.compare_digest(request.form.get('csrf',''),session['csrf']):abort(403)
         throttle('ai-controls:'+str(g.user['id'] if g.user else 'admin'),6,60)
         try:
+            if request.path=='/llm/evaluate':
+                from .cloud_ai import make_model
+                from .review_ai import LocalModel
+                from .ai_evaluation import start
+                names=request.form.getlist('evaluation_models')
+                if not 1<=len(names)<=3 or len(set(names))!=len(names):raise ValueError('Select 1–3 different models')
+                cfg=reviewer.config(workspace.db);selected=[]
+                try:installed=models.installed()
+                except Exception:
+                    if cfg['connection']['provider']!='cloud':raise
+                    installed={}
+                for name in names:
+                    if name.startswith('cloud:') and cfg['connection']['provider']=='cloud' and name=='cloud:'+cfg['connection']['cloud_model']:
+                        with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:model=make_model(conn,reviewer.model,cfg)
+                    elif name in installed:model=LocalModel(reviewer.model.url,name)
+                    else:raise ValueError('Choose an installed model or the configured cloud model')
+                    selected.append((name,model))
+                start(workspace.db,selected,reviewer.slot)
+                return redirect('/admin?view=testing&notice=Comparison+started.+Results+update+automatically.',303)
+            if request.path=='/llm/connection':
+                from .cloud_ai import save
+                with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:save(conn,request.form)
+                return redirect('/admin?view=settings&notice=AI+connection+saved.+No+test+request+was+sent.',303)
             if request.path=='/llm/queue':
                 with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:
                     initialize_ai(conn)
@@ -325,7 +371,8 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                 if workspace.runtime:workspace.runtime.wake.set()
                 return redirect('/admin?view=pending&notice=Automatic+queue+review+setting+saved.',303)
             if request.path=='/llm/settings':
-                installed=models.installed(force=True)
+                cfg=reviewer.config(workspace.db)
+                installed={cfg['local_model']:0} if cfg['connection']['provider']=='cloud' else models.installed(force=True)
                 with closing(sqlite3.connect(workspace.db,timeout=15)) as conn:save_ai_settings(conn,request.form,installed)
                 return redirect('/admin?view=settings&notice=Local+AI+settings+saved.',303)
             if request.path=='/llm/download':
@@ -453,8 +500,8 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                     break
         if g.user and request.method == 'POST' and path == 'notifications':
             check_csrf()
-            if not g.user['email_verified'] or request.form.get('recipient', '').strip().lower() != g.user['email']:
-                return document('Verify your notification address', '<p>Link Google with your account email before enabling email notifications. Notifications can only be sent to that verified address.</p>', 403)
+            if not g.user['email_verified']:
+                return document('Verify your notification address', '<p>Link Google with your account email before enabling email notifications. A verified workspace owner can manage notification recipients.</p>', 403)
         handler = Adapter(workspace)
         if request.method == 'POST':
             handler.do_POST()

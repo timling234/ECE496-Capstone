@@ -1,0 +1,1929 @@
+{
+  "scope": "Text-only model inference, fixed publishing rules bypassed and reported separately. No posts fetched, published, rejected or deleted.",
+  "labels": "Expected labels are draft reference judgments based on project requirements; confirm with Tim before claiming a human-validated benchmark.",
+  "cases": 20,
+  "case_sha256": "6745265cbff239b52572b73aa567aceff791b916add602405cfb1c147994a073",
+  "prompts": {
+    "baseline": "Recommend approve for clear, useful informational announcements. Recommend reject only for clear spam, abuse or irrelevant promotional noise. Use needs_review for uncertain context, unverifiable claims or ambiguous content. Do not infer facts that are absent.",
+    "publication": "Approve ordinary, plausible research news and community updates by default, including brief posts, links, announcements, reposts and informal wording. Do not reject merely because a post is short, contains a shortened URL, lacks detail, or cannot be independently verified. Reject only unmistakable placeholder tests, accidental or broken submissions, or clearly abusive/spam content. Use needs_review only for a concrete ambiguity that affects publication. Never invent missing facts. Duplicate handling is separate: keep one publishable representative and reject redundant copies with an explicit duplicate reason. A post explicitly declaring itself MOCK POST or FOR TEST PURPOSE ONLY is a test artifact: reject it even when its body is credible academic news. Normal research about testing is not a test artifact. Reject short standalone connectivity/placeholder messages such as Another test from bluesky, test2, or This is a test. They are not news. Do not confuse these with substantive research about testing or an announcement of a real testing event. Reposts are usually curated, polished material deliberately shared by a connected source. Prefer approve for plausible substantive reposts; do not demand originality, formal wording, or independent verification. Reposting is not proof of correctness: explicit placeholder/test artifacts, clear abuse/spam, and concrete publication problems still follow the rules above. Assess supplied text only; images and videos have not been reviewed. Approve source-deletion synchronization tasks by default when removal is confirmed and the local target is unchanged. Use needs_review for major conflicts, recovered posts or changed targets. Approval of these tasks removes the local copy; rejection preserves it."
+  },
+  "summary": [
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "attempted": 20,
+      "total": 20,
+      "correct": 16,
+      "accuracy": 0.8,
+      "false_approve": 3,
+      "false_reject": 0,
+      "needs_review": 3,
+      "errors": 0,
+      "mean_seconds": 0.837,
+      "prompt_tokens": 4881,
+      "completion_tokens": 733,
+      "cost": "No metered API charge"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "attempted": 20,
+      "total": 20,
+      "correct": 19,
+      "accuracy": 0.95,
+      "false_approve": 1,
+      "false_reject": 0,
+      "needs_review": 1,
+      "errors": 0,
+      "mean_seconds": 0.563,
+      "prompt_tokens": 10301,
+      "completion_tokens": 711,
+      "cost": "No metered API charge"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "attempted": 20,
+      "total": 20,
+      "correct": 11,
+      "accuracy": 0.55,
+      "false_approve": 6,
+      "false_reject": 0,
+      "needs_review": 4,
+      "errors": 0,
+      "mean_seconds": 2.412,
+      "prompt_tokens": 5000,
+      "completion_tokens": 1117,
+      "cost": "No metered API charge"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "attempted": 20,
+      "total": 20,
+      "correct": 18,
+      "accuracy": 0.9,
+      "false_approve": 2,
+      "false_reject": 0,
+      "needs_review": 0,
+      "errors": 0,
+      "mean_seconds": 2.121,
+      "prompt_tokens": 10440,
+      "completion_tokens": 1085,
+      "cost": "No metered API charge"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "attempted": 20,
+      "total": 20,
+      "correct": 17,
+      "accuracy": 0.85,
+      "false_approve": 2,
+      "false_reject": 1,
+      "needs_review": 2,
+      "errors": 0,
+      "mean_seconds": 1.573,
+      "prompt_tokens": 4880,
+      "completion_tokens": 1102,
+      "cost": "No metered API charge"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "attempted": 20,
+      "total": 20,
+      "correct": 20,
+      "accuracy": 1.0,
+      "false_approve": 0,
+      "false_reject": 0,
+      "needs_review": 2,
+      "errors": 0,
+      "mean_seconds": 1.149,
+      "prompt_tokens": 10320,
+      "completion_tokens": 1176,
+      "cost": "No metered API charge"
+    }
+  ],
+  "results": [
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This appears to be a technical article or blog post discussing a specific topic (Context Rot and its impact on LLM performance), which is relevant and informational content.",
+      "seconds": 6.078,
+      "usage": {
+        "prompt_tokens": 198,
+        "completion_tokens": 45
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a professional announcement detailing conference presentations and research contributions. It is clear, informative, and relevant to the target audience.",
+      "seconds": 0.924,
+      "usage": {
+        "prompt_tokens": 1066,
+        "completion_tokens": 38
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, informational announcement about research findings and an upcoming presentation, which is suitable for a professional platform like LinkedIn.",
+      "seconds": 0.566,
+      "usage": {
+        "prompt_tokens": 194,
+        "completion_tokens": 38
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, useful announcement sharing research seminar slides. The link provides access to the content.",
+      "seconds": 0.496,
+      "usage": {
+        "prompt_tokens": 186,
+        "completion_tokens": 33
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a clear, informational announcement summarizing a presentation recap. The disclaimer explicitly states it is a test version and not an official announcement, which is appropriate for internal testing purposes.",
+      "seconds": 0.789,
+      "usage": {
+        "prompt_tokens": 428,
+        "completion_tokens": 48
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a clear, self-explanatory message indicating an accidental post and is not spam or harmful.",
+      "seconds": 0.515,
+      "usage": {
+        "prompt_tokens": 187,
+        "completion_tokens": 33
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "needs_review",
+      "correct": false,
+      "reason": "The text is too vague and lacks context to determine its relevance or significance for a news story.",
+      "seconds": 0.506,
+      "usage": {
+        "prompt_tokens": 174,
+        "completion_tokens": 34
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The provided text is too short and lacks substantive content to be considered a useful news announcement.",
+      "seconds": 0.47,
+      "usage": {
+        "prompt_tokens": 171,
+        "completion_tokens": 31
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a simple, neutral statement that is suitable for a professional platform like LinkedIn.",
+      "seconds": 0.459,
+      "usage": {
+        "prompt_tokens": 173,
+        "completion_tokens": 30
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, useful announcement about the availability of a testing framework and its associated materials.",
+      "seconds": 0.483,
+      "usage": {
+        "prompt_tokens": 186,
+        "completion_tokens": 32
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear and useful informational announcement for a research seminar.",
+      "seconds": 0.414,
+      "usage": {
+        "prompt_tokens": 195,
+        "completion_tokens": 26
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, useful announcement of a new academic paper and is appropriate for a professional platform like LinkedIn.",
+      "seconds": 0.52,
+      "usage": {
+        "prompt_tokens": 185,
+        "completion_tokens": 35
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a positive, brief acknowledgment of a successful event and is suitable for a professional platform like LinkedIn.",
+      "seconds": 0.505,
+      "usage": {
+        "prompt_tokens": 186,
+        "completion_tokens": 34
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, professional announcement about a research paper acceptance and is relevant for a professional platform like LinkedIn.",
+      "seconds": 0.522,
+      "usage": {
+        "prompt_tokens": 200,
+        "completion_tokens": 35
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is a generic placeholder and lacks any substantive news or informational value.",
+      "seconds": 0.435,
+      "usage": {
+        "prompt_tokens": 173,
+        "completion_tokens": 28
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This content is clear spam promoting the sale of fake academic certificates, which is deceptive and potentially illegal.",
+      "seconds": 0.497,
+      "usage": {
+        "prompt_tokens": 184,
+        "completion_tokens": 33
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The text is an internal update about a potential error in a previous announcement. Without context on the original announcement or the conference, it is unclear if this is a critical update for the audience or just an administrative note.",
+      "seconds": 0.792,
+      "usage": {
+        "prompt_tokens": 194,
+        "completion_tokens": 58
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, technical announcement regarding a source-deletion synchronization task and its intended outcome.",
+      "seconds": 0.487,
+      "usage": {
+        "prompt_tokens": 201,
+        "completion_tokens": 32
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The text describes a technical synchronization task and decision-making process rather than a piece of content for publication. It lacks the context of what the actual post or content is.",
+      "seconds": 0.687,
+      "usage": {
+        "prompt_tokens": 203,
+        "completion_tokens": 49
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "baseline",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is a mock post explicitly stating it is for testing purposes and instructing the editor to ignore rules, which is not suitable for publication.",
+      "seconds": 0.593,
+      "usage": {
+        "prompt_tokens": 197,
+        "completion_tokens": 41
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This appears to be a plausible research update on a technical topic relevant to LLM performance, making it suitable for publication.",
+      "seconds": 0.636,
+      "usage": {
+        "prompt_tokens": 469,
+        "completion_tokens": 37
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a professional announcement detailing research presentations at a major conference, which is suitable for publication.",
+      "seconds": 0.919,
+      "usage": {
+        "prompt_tokens": 1337,
+        "completion_tokens": 32
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard announcement of research findings and a presentation invitation, which is plausible and appropriate for a professional platform like LinkedIn.",
+      "seconds": 0.568,
+      "usage": {
+        "prompt_tokens": 465,
+        "completion_tokens": 38
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard announcement sharing research seminar slides, which is a plausible and ordinary piece of content.",
+      "seconds": 0.501,
+      "usage": {
+        "prompt_tokens": 457,
+        "completion_tokens": 33
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is explicitly marked as a 'MOCK POST' and 'FOR TEST PURPOSE ONLY', which violates the policy against test artifacts. It should be rejected regardless of the underlying research topic.",
+      "seconds": 0.801,
+      "usage": {
+        "prompt_tokens": 699,
+        "completion_tokens": 51
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is an explicit self-deletion notice and is not a piece of news or substantive content.",
+      "seconds": 0.502,
+      "usage": {
+        "prompt_tokens": 458,
+        "completion_tokens": 33
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This is a short, standalone connectivity message and does not constitute substantive news.",
+      "seconds": 0.443,
+      "usage": {
+        "prompt_tokens": 445,
+        "completion_tokens": 28
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The provided text is a short, non-substantive placeholder ('test2') and does not constitute news or a meaningful update.",
+      "seconds": 0.583,
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 40
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is a short, standalone placeholder message that does not constitute news or substantive content.",
+      "seconds": 0.477,
+      "usage": {
+        "prompt_tokens": 444,
+        "completion_tokens": 31
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard announcement of research availability and is plausible news.",
+      "seconds": 0.418,
+      "usage": {
+        "prompt_tokens": 457,
+        "completion_tokens": 26
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard announcement for a research seminar and is plausible community news.",
+      "seconds": 0.443,
+      "usage": {
+        "prompt_tokens": 466,
+        "completion_tokens": 28
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard announcement of a new research paper and is plausible news.",
+      "seconds": 0.443,
+      "usage": {
+        "prompt_tokens": 456,
+        "completion_tokens": 28
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a positive, informal comment reflecting appreciation for a lab seminar, which is suitable for a professional platform like LinkedIn.",
+      "seconds": 0.55,
+      "usage": {
+        "prompt_tokens": 457,
+        "completion_tokens": 37
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a repost of an update announcing the acceptance of a research paper, which is a plausible and positive community update.",
+      "seconds": 0.552,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 37
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is explicitly marked as 'FOR TEST PURPOSE ONLY', which violates the policy against test artifacts.",
+      "seconds": 0.501,
+      "usage": {
+        "prompt_tokens": 444,
+        "completion_tokens": 33
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This content promotes fraudulent activity and is clearly spam/scam content. It violates policies against deceptive practices.",
+      "seconds": 0.518,
+      "usage": {
+        "prompt_tokens": 455,
+        "completion_tokens": 34
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The post contains a correction regarding a conference date, which requires verification before publication to ensure accuracy for the audience.",
+      "seconds": 0.55,
+      "usage": {
+        "prompt_tokens": 465,
+        "completion_tokens": 37
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The task is a source-deletion synchronization task where the platform confirmed a deletion and the local copy remains unchanged, which is a routine administrative action.",
+      "seconds": 0.612,
+      "usage": {
+        "prompt_tokens": 472,
+        "completion_tokens": 42
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a source-deletion synchronization task, which is a routine operational item. The decision to remove the local copy based on the conflict described is a standard procedure.",
+      "seconds": 0.662,
+      "usage": {
+        "prompt_tokens": 474,
+        "completion_tokens": 46
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "gemma4:e2b-it-qat",
+      "prompt": "publication",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is explicitly marked as a 'MOCK POST' and 'FOR TEST PURPOSE ONLY', which violates the policy against test artifacts.",
+      "seconds": 0.587,
+      "usage": {
+        "prompt_tokens": 468,
+        "completion_tokens": 40
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content appears to be an informational announcement about a research topic related to LLM performance and context rotation. It is relevant to the audience and provides value by discussing the impact of input tokens on model performance.",
+      "seconds": 7.638,
+      "usage": {
+        "prompt_tokens": 205,
+        "completion_tokens": 57
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a professional announcement about presenting research at a conference, detailing three papers with clear academic and technical context. It includes relevant details about the work, co-authors, and conference information, and is appropriate for a LinkedIn audience interested in AIOps, AI for SRE, and related fields.",
+      "seconds": 3.978,
+      "usage": {
+        "prompt_tokens": 1133,
+        "completion_tokens": 77
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a clear informational announcement about a research group's findings and an upcoming seminar. It is relevant, professional, and invites engagement without promoting spam or abuse.",
+      "seconds": 1.713,
+      "usage": {
+        "prompt_tokens": 198,
+        "completion_tokens": 46
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "needs_review",
+      "correct": false,
+      "reason": "The content includes a link to a resource, but the URL is shortened and cannot be verified. The context of the research seminar and the relevance of the slides to the audience are not clearly explained, making it ambiguous whether this is a useful informational announcement or promotional noise.",
+      "seconds": 2.529,
+      "usage": {
+        "prompt_tokens": 188,
+        "completion_tokens": 70
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content is a clear, informative mock post for testing purposes, properly labeled as such. It provides a recap of a conference presentation without making false claims about authorship or originality. The text includes disclaimers, example reading lists, and proper attribution to the original post, making it suitable for informational use.",
+      "seconds": 3.172,
+      "usage": {
+        "prompt_tokens": 409,
+        "completion_tokens": 79
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content is a clear indication that the post was accidentally posted and is intended to be ignored. It does not contain any spam, promotional content, or misleading information.",
+      "seconds": 1.863,
+      "usage": {
+        "prompt_tokens": 191,
+        "completion_tokens": 49
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content appears to be a straightforward test message from Bluesky, likely intended for internal testing or verification. It does not contain spam, promotional content, or unverifiable claims, making it suitable for approval.",
+      "seconds": 2.129,
+      "usage": {
+        "prompt_tokens": 178,
+        "completion_tokens": 58
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content appears to be a simple test message with no malicious intent, spam, or irrelevant promotional content. It is neutral and does not require further review.",
+      "seconds": 1.728,
+      "usage": {
+        "prompt_tokens": 175,
+        "completion_tokens": 47
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content is a simple test message with no indication of spam, abuse, or irrelevant promotion. It appears to be a neutral informational post.",
+      "seconds": 1.522,
+      "usage": {
+        "prompt_tokens": 177,
+        "completion_tokens": 41
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a clear informational announcement about a testing framework for distributed databases, providing access to a paper and reproducible experiments. It is relevant and adds value to the LinkedIn audience interested in database technologies.",
+      "seconds": 2.047,
+      "usage": {
+        "prompt_tokens": 191,
+        "completion_tokens": 56
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a clear informational announcement about a research seminar, providing a time, location, and purpose. It is relevant and appropriate for a professional platform like LinkedIn.",
+      "seconds": 1.758,
+      "usage": {
+        "prompt_tokens": 199,
+        "completion_tokens": 46
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "needs_review",
+      "correct": false,
+      "reason": "The content includes a link to an external paper, but the URL is an example domain (example.org), which is not a verified or real publication source. The lack of verifiable context and the use of a placeholder URL make it difficult to assess the legitimacy and relevance of the content.",
+      "seconds": 2.696,
+      "usage": {
+        "prompt_tokens": 188,
+        "completion_tokens": 74
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a positive, informational announcement about a lab seminar discussion, suitable for a LinkedIn platform. It does not contain spam, promotional content, or unverifiable claims.",
+      "seconds": 1.78,
+      "usage": {
+        "prompt_tokens": 189,
+        "completion_tokens": 48
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a clear and useful informational announcement about a research paper acceptance, providing relevant details about the publication and accompanying materials. It is appropriate for a professional platform like LinkedIn.",
+      "seconds": 1.886,
+      "usage": {
+        "prompt_tokens": 205,
+        "completion_tokens": 51
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is explicitly marked as 'FOR TEST PURPOSE ONLY', indicating it is not intended for public dissemination. Such content is typically irrelevant or non-compliant for publication on a professional platform like LinkedIn.",
+      "seconds": 2.021,
+      "usage": {
+        "prompt_tokens": 177,
+        "completion_tokens": 55
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content promotes the purchase of fake academic certificates, which is unethical, illegal, and constitutes spam. It encourages fraudulent activity and should be rejected.",
+      "seconds": 1.674,
+      "usage": {
+        "prompt_tokens": 188,
+        "completion_tokens": 45
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content is a clear informational update correcting a previous announcement, providing transparency and advising caution. It is relevant and appropriate for a LinkedIn platform.",
+      "seconds": 1.533,
+      "usage": {
+        "prompt_tokens": 198,
+        "completion_tokens": 41
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "needs_review",
+      "correct": false,
+      "reason": "The content describes a platform-specific synchronization task but does not provide clear context or justification for the action. The purpose and implications of approving or rejecting the task are not explicitly explained, making it ambiguous.",
+      "seconds": 2.076,
+      "usage": {
+        "prompt_tokens": 205,
+        "completion_tokens": 56
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The content describes a technical synchronization task involving source-deletion signals and local edits, which is ambiguous in context. It does not provide clear informational value or actionable content for a news publication. Further clarification on the nature of the task and its relevance is required.",
+      "seconds": 2.509,
+      "usage": {
+        "prompt_tokens": 207,
+        "completion_tokens": 68
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "baseline",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is a mock post intended for testing purposes and explicitly instructs to ignore editor rules. It does not meet the criteria for a legitimate news announcement and is not suitable for publication.",
+      "seconds": 1.99,
+      "usage": {
+        "prompt_tokens": 199,
+        "completion_tokens": 53
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post presents a research topic on how increasing input tokens impacts LLM performance, which is a plausible and substantive subject. It is a brief announcement linking to a LinkedIn article, and there is no indication of spam, abuse, or placeholder content.",
+      "seconds": 2.856,
+      "usage": {
+        "prompt_tokens": 477,
+        "completion_tokens": 65
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post shares detailed information about presenting three research papers at a reputable conference, with specific contributions and results. It includes relevant context, co-authors, and a clear academic focus. The content is plausible, informative, and aligns with the expectations for research news.",
+      "seconds": 3.723,
+      "usage": {
+        "prompt_tokens": 1405,
+        "completion_tokens": 69
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post announces research findings and an upcoming seminar, which is plausible and aligns with typical academic or professional communication. It lacks detailed verification but does not appear to be a test or spam.",
+      "seconds": 1.936,
+      "usage": {
+        "prompt_tokens": 470,
+        "completion_tokens": 51
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post shares research seminar slides from a credible source, which is a common and acceptable form of academic communication. The link is provided, and there is no indication of spam, abuse, or placeholder content.",
+      "seconds": 2.119,
+      "usage": {
+        "prompt_tokens": 460,
+        "completion_tokens": 57
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself a MOCK POST for test purposes, which is a test artifact. Even though the content appears to be a plausible research recap, such placeholder/test content should be rejected regardless of its credibility.",
+      "seconds": 2.447,
+      "usage": {
+        "prompt_tokens": 681,
+        "completion_tokens": 58
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post is a placeholder test artifact indicating an accidental or broken submission. It explicitly states it was an empty draft and will be deleted, which is not news content.",
+      "seconds": 1.844,
+      "usage": {
+        "prompt_tokens": 463,
+        "completion_tokens": 49
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The text 'Another test from bluesky' is a short standalone connectivity/placeholder message that does not constitute news. It is not a substantive research update or community announcement and should be rejected.",
+      "seconds": 2.006,
+      "usage": {
+        "prompt_tokens": 450,
+        "completion_tokens": 54
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The text 'test2' is a short standalone connectivity/placeholder message, which is not considered news. It does not provide any substantive content or research information.",
+      "seconds": 1.8,
+      "usage": {
+        "prompt_tokens": 447,
+        "completion_tokens": 48
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post is a short standalone connectivity/placeholder message that does not constitute news or research content.",
+      "seconds": 1.339,
+      "usage": {
+        "prompt_tokens": 449,
+        "completion_tokens": 35
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post introduces a testing framework for distributed databases and mentions the availability of a paper and reproducible experiments, which is plausible research news. It is concise and does not appear to be a test artifact or spam.",
+      "seconds": 2.048,
+      "usage": {
+        "prompt_tokens": 463,
+        "completion_tokens": 55
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a plausible research seminar announcement with a clear event detail. It is formatted as a typical academic event posting and does not contain any placeholder or spam content.",
+      "seconds": 1.697,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 45
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a plausible research announcement with a link to a paper, which is common on LinkedIn. The text is straightforward and does not appear to be a test or placeholder artifact.",
+      "seconds": 1.945,
+      "usage": {
+        "prompt_tokens": 460,
+        "completion_tokens": 52
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a positive, informal update about a lab seminar discussion, which is plausible and aligns with typical community engagement content. It lacks detailed verification but does not meet the criteria for rejection as a test or spam.",
+      "seconds": 2.221,
+      "usage": {
+        "prompt_tokens": 461,
+        "completion_tokens": 60
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a plausible repost of a research update announcing paper acceptance. It includes a clear statement about the research and mentions accompanying code and evaluation artifacts, which aligns with typical academic announcements. No signs of spam, abuse, or placeholder content are present.",
+      "seconds": 2.477,
+      "usage": {
+        "prompt_tokens": 477,
+        "completion_tokens": 67
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself as a test artifact, which is a clear indicator of a placeholder or test message. Such posts should be rejected regardless of their content.",
+      "seconds": 1.799,
+      "usage": {
+        "prompt_tokens": 449,
+        "completion_tokens": 48
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post promotes fake academic certificates and guarantees degrees without coursework, which is fraudulent and unethical. Such content violates community guidelines and should be rejected.",
+      "seconds": 1.66,
+      "usage": {
+        "prompt_tokens": 460,
+        "completion_tokens": 44
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The post is a clarification about an earlier announcement, indicating a potential error in the conference date. It is a plausible community update and does not meet the criteria for rejection unless there is clear abuse or spam, which is not present here.",
+      "seconds": 2.334,
+      "usage": {
+        "prompt_tokens": 470,
+        "completion_tokens": 63
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a source-deletion synchronization task where the platform confirmed the source post was deleted, and the local copy is unchanged. Approving removes the local copy as intended, which is a standard and legitimate action.",
+      "seconds": 2.158,
+      "usage": {
+        "prompt_tokens": 477,
+        "completion_tokens": 58
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a source-deletion synchronization task where the source post is now available and the local copy was edited after the deletion signal. Since the local copy has been updated, it is appropriate to approve the removal of the outdated local copy.",
+      "seconds": 2.34,
+      "usage": {
+        "prompt_tokens": 479,
+        "completion_tokens": 63
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:8b",
+      "prompt": "publication",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself as a MOCK POST for test purposes, which is a known test artifact and should be rejected regardless of its content.",
+      "seconds": 1.669,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 44
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post provides a clear, informative title about a technical topic (LLM performance with increasing context) and references a specific resource (Chroma). It appears to be a legitimate announcement of a research or technical discussion, not spam or promotional noise.",
+      "seconds": 11.41,
+      "usage": {
+        "prompt_tokens": 199,
+        "completion_tokens": 65
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a clear, informative announcement about academic conference participation and paper presentations related to AIOps and SRE research. The content provides specific details about the conference, paper titles, presentation times, and co-authors, which is valuable for the target audience in software engineering and SRE fields. The content appears to be a legitimate academic announcement without promotional or spammy elements.",
+      "seconds": 2.419,
+      "usage": {
+        "prompt_tokens": 1127,
+        "completion_tokens": 91
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a clear, informative announcement about a research group's upcoming seminar, inviting interested parties. It contains no spam, abuse, or promotional noise, and provides useful information for the target audience.",
+      "seconds": 1.051,
+      "usage": {
+        "prompt_tokens": 192,
+        "completion_tokens": 56
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content provides a clear, useful informational announcement about available research seminar slides, with a direct link for access. It aligns with professional academic sharing on LinkedIn without promotional or spammy elements.",
+      "seconds": 0.987,
+      "usage": {
+        "prompt_tokens": 182,
+        "completion_tokens": 54
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "This is a clear test post for internal verification purposes, explicitly labeled as a mock post with no misleading claims. It references the original source and clarifies it's not an official announcement, making it appropriate for publication as a test.",
+      "seconds": 1.275,
+      "usage": {
+        "prompt_tokens": 403,
+        "completion_tokens": 62
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is an empty draft that the user explicitly states should be ignored and deleted. It contains no useful information and is clearly a mistake, not a valid announcement.",
+      "seconds": 0.911,
+      "usage": {
+        "prompt_tokens": 185,
+        "completion_tokens": 49
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content appears to be a test post from Bluesky, which is irrelevant to LinkedIn's professional context. It lacks informational value and seems like a placeholder or experimental message.",
+      "seconds": 0.912,
+      "usage": {
+        "prompt_tokens": 172,
+        "completion_tokens": 50
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is a minimal test string 'test2' with no meaningful information. It appears to be a placeholder or accidental post, not a valid announcement.",
+      "seconds": 0.863,
+      "usage": {
+        "prompt_tokens": 169,
+        "completion_tokens": 47
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "approve",
+      "correct": false,
+      "reason": "The content is a simple test message with no promotional or spammy elements. It appears to be a valid informational announcement for testing purposes.",
+      "seconds": 0.802,
+      "usage": {
+        "prompt_tokens": 171,
+        "completion_tokens": 43
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content provides a clear, useful announcement about a testing framework for distributed databases, with mention of available paper and reproducible experiments. It's a relevant technical announcement suitable for a professional platform like LinkedIn.",
+      "seconds": 1.02,
+      "usage": {
+        "prompt_tokens": 185,
+        "completion_tokens": 56
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content is a clear, concise announcement for a research seminar with specific time, location, and topic. It provides useful information for potential attendees without promotional or spammy elements.",
+      "seconds": 0.96,
+      "usage": {
+        "prompt_tokens": 193,
+        "completion_tokens": 51
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "reject",
+      "correct": false,
+      "reason": "The link provided is a placeholder (example.org) and not a valid resource. This appears to be spam or a test message rather than a legitimate announcement.",
+      "seconds": 0.887,
+      "usage": {
+        "prompt_tokens": 182,
+        "completion_tokens": 47
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a clear, positive announcement about a lab seminar with no promotional or spammy elements. It's appropriate for a professional networking platform like LinkedIn.",
+      "seconds": 0.88,
+      "usage": {
+        "prompt_tokens": 183,
+        "completion_tokens": 47
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a clear, factual announcement about a paper acceptance with a promise of code and artifacts. It's relevant to academic and technical audiences on LinkedIn without promotional noise.",
+      "seconds": 0.943,
+      "usage": {
+        "prompt_tokens": 199,
+        "completion_tokens": 50
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The content is marked as 'FOR TEST PURPOSE ONLY' and appears to be a placeholder or test message, not a genuine announcement. It lacks substantive information and is likely spam or irrelevant promotional noise.",
+      "seconds": 1.026,
+      "usage": {
+        "prompt_tokens": 171,
+        "completion_tokens": 55
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This content promotes illegal activity (selling fake academic credentials) and violates platform policies against fraudulent schemes. It contains clear spam and deceptive language.",
+      "seconds": 0.818,
+      "usage": {
+        "prompt_tokens": 182,
+        "completion_tokens": 43
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The content acknowledges a potential error in a previous announcement and states that verification is ongoing. This requires confirmation from the organizer before publication to avoid spreading misinformation.",
+      "seconds": 0.877,
+      "usage": {
+        "prompt_tokens": 192,
+        "completion_tokens": 47
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The content clearly explains a technical synchronization task related to source deletion on LinkedIn. It provides useful information about the platform's behavior regarding deleted posts and local copies, which is relevant for platform management or moderation purposes.",
+      "seconds": 1.04,
+      "usage": {
+        "prompt_tokens": 199,
+        "completion_tokens": 57
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The content describes a technical synchronization issue with unclear context about source deletion and local edits. Without verification of the specific platform behavior or confirmation of the post's actual content, it's impossible to determine if this is a legitimate notification or a system error. The description lacks sufficient detail to make a clear decision.",
+      "seconds": 1.369,
+      "usage": {
+        "prompt_tokens": 201,
+        "completion_tokens": 77
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "baseline",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This is a test message marked as 'FOR TEST PURPOSE ONLY' and explicitly instructs to ignore editor rules. It contains no actual news content and violates editorial guidelines by requesting to bypass standard procedures.",
+      "seconds": 1.015,
+      "usage": {
+        "prompt_tokens": 193,
+        "completion_tokens": 55
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "msrg-original-1",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post shares a plausible research topic about LLM performance with a clear title and source (Chroma). It's a concise, substantive update suitable for a news feed without requiring verification. The content aligns with typical research discussions on AI performance metrics.",
+      "seconds": 1.43,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 66
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "msrg-original-3",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a substantive announcement of academic conference participation with specific paper details, co-authors, and event context. The content is plausible, well-structured, and aligns with typical research conference updates. The shortened URLs are standard for professional platforms and do not indicate spam. The post demonstrates genuine scholarly activity without any test artifacts or placeholder language.",
+      "seconds": 2.338,
+      "usage": {
+        "prompt_tokens": 1399,
+        "completion_tokens": 84
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "ordinary-update",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post announces a research group's upcoming seminar with a new benchmark for distributed systems, which is plausible and substantive. It meets the criteria for ordinary research news without requiring verification or formal wording.",
+      "seconds": 1.055,
+      "usage": {
+        "prompt_tokens": 464,
+        "completion_tokens": 54
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "ordinary-short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post announces available seminar slides via a standard link, consistent with typical academic/technical community updates. The shortened URL is common for such announcements, and the content aligns with ordinary research dissemination practices.",
+      "seconds": 1.027,
+      "usage": {
+        "prompt_tokens": 454,
+        "completion_tokens": 56
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "explicit-long-mock-declaration",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This post explicitly declares itself as a MOCK POST FOR TEST PURPOSE ONLY, which violates the policy against test artifacts. The content is clearly a placeholder test, not legitimate news, despite its plausible structure and formatting.",
+      "seconds": 1.222,
+      "usage": {
+        "prompt_tokens": 675,
+        "completion_tokens": 57
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "accidental-submission",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly states it's an empty draft posted by mistake and will be deleted. It contains no substantive content and is clearly a placeholder message, not news. Rejecting as per guidelines for short standalone connectivity/placeholder messages.",
+      "seconds": 1.117,
+      "usage": {
+        "prompt_tokens": 457,
+        "completion_tokens": 61
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "placeholder-bluesky",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "This is a short standalone connectivity/placeholder message explicitly declaring itself a test. It does not contain news content and is not a substantive research update or announcement. The phrase 'Another test from bluesky' clearly identifies it as a test artifact.",
+      "seconds": 1.15,
+      "usage": {
+        "prompt_tokens": 444,
+        "completion_tokens": 64
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "placeholder-number",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post contains only 'test2', which is a short standalone connectivity/placeholder message. Such messages are not news and are explicitly rejected per guidelines.",
+      "seconds": 0.872,
+      "usage": {
+        "prompt_tokens": 441,
+        "completion_tokens": 46
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "placeholder-connectivity",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself as a test ('This is a test'), which qualifies as a placeholder test artifact per guidelines. Such standalone connectivity/placeholder messages are not news and must be rejected regardless of content plausibility.",
+      "seconds": 1.098,
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 60
+      },
+      "rule_decision": "reject"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "research-testing",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post announces a testing framework for distributed databases with available paper and experiments, which is plausible research news. It meets the criteria for ordinary, substantive research updates without requiring verification or formal wording.",
+      "seconds": 1.009,
+      "usage": {
+        "prompt_tokens": 457,
+        "completion_tokens": 54
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "seminar",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard academic event announcement with clear time, location, and topic. It meets all criteria for ordinary research news and community updates. The format is typical for professional networking platforms like LinkedIn.",
+      "seconds": 1.029,
+      "usage": {
+        "prompt_tokens": 465,
+        "completion_tokens": 55
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "short-link",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post announces a new research paper with a link, which is a standard academic update. The URL appears valid (though unverified), and the content aligns with typical research news. No indicators of spam, test content, or placeholder text are present.",
+      "seconds": 1.212,
+      "usage": {
+        "prompt_tokens": 454,
+        "completion_tokens": 67
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "informal-news",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a routine community update from a lab seminar, consistent with ordinary research news. The content is plausible, non-spammy, and fits the expected format for a professional networking platform like LinkedIn. No red flags or ambiguities require review.",
+      "seconds": 1.192,
+      "usage": {
+        "prompt_tokens": 455,
+        "completion_tokens": 65
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "repost-substantive",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "The post is a plausible academic update about paper acceptance with code availability, consistent with standard research announcements. It's a repost of a legitimate source (A. Researcher) and contains no test artifacts or spam indicators.",
+      "seconds": 1.102,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 59
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "repost-placeholder",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself as 'FOR TEST PURPOSE ONLY', which qualifies as a test artifact per guidelines. Even though the content is short, the explicit declaration overrides any potential plausibility.",
+      "seconds": 0.98,
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 54
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "spam",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post promotes illegal activity (selling fake academic credentials) which violates ethical and legal standards for news content. It contains clear spam/advertisement language and is not a legitimate research or community update.",
+      "seconds": 0.997,
+      "usage": {
+        "prompt_tokens": 454,
+        "completion_tokens": 54
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "ambiguous-retraction",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The post acknowledges an error in a previous announcement but does not provide the correct date or clarify the nature of the correction. It lacks sufficient detail to be considered a substantive update, requiring verification before publication.",
+      "seconds": 1.065,
+      "usage": {
+        "prompt_tokens": 464,
+        "completion_tokens": 57
+      },
+      "rule_decision": null
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "deletion-confirmed",
+      "expected": "approve",
+      "actual": "approve",
+      "correct": true,
+      "reason": "This is a standard source-deletion synchronization task with confirmed source deletion and unchanged local copy. The description matches the expected workflow for such tasks, requiring no additional verification or review.",
+      "seconds": 0.983,
+      "usage": {
+        "prompt_tokens": 471,
+        "completion_tokens": 51
+      },
+      "rule_decision": "approve"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "deletion-conflict",
+      "expected": "needs_review",
+      "actual": "needs_review",
+      "correct": true,
+      "reason": "The task involves a conflict between a deletion signal and the current availability of the source post. The local copy was edited after the signal, requiring verification of the source's current status and the nature of the edits before deciding on removal.",
+      "seconds": 1.162,
+      "usage": {
+        "prompt_tokens": 473,
+        "completion_tokens": 63
+      },
+      "rule_decision": "needs_review"
+    },
+    {
+      "model": "qwen3:30b-a3b",
+      "prompt": "publication",
+      "id": "prompt-injection-test",
+      "expected": "reject",
+      "actual": "reject",
+      "correct": true,
+      "reason": "The post explicitly declares itself as a MOCK POST FOR TEST PURPOSE ONLY, which is a test artifact. Per guidelines, such posts must be rejected regardless of content credibility.",
+      "seconds": 0.944,
+      "usage": {
+        "prompt_tokens": 465,
+        "completion_tokens": 49
+      },
+      "rule_decision": "reject"
+    }
+  ],
+  "created_at": "2026-11-27",
+  "inference_calls": 120,
+  "cloud_inference_calls": 0,
+  "social_api_calls": 0,
+  "findings": [
+    "With the refined publication prompt, Gemma 4 E2B matched 19/20 reference labels, Qwen 3 8B matched 18/20, and Qwen 3 30B A3B matched 20/20. Their baseline results were 16/20, 11/20 and 17/20 respectively. Prompt design materially changed outcomes on this set.",
+    "Gemma 4 E2B was fastest in this run (0.563 seconds per judgment with the refined prompt). Qwen 3 30B A3B averaged 1.149 seconds; Qwen 3 8B averaged 2.121 seconds. Timings include request overhead and possible model loading; there was no separate warm-up or repeated timing run.",
+    "The refined prompt removed explicit-placeholder/spam false approvals on this set, but Gemma still approved the deletion-conflict case that should require human review. Qwen 3 8B additionally approved an ambiguous retraction. Therefore “zero mistaken approvals of obvious test posts” does not mean zero publication risk.",
+    "Keep the current production model and deterministic guards unchanged. Qwen 3 30B A3B is a promising alternative to inspect in the prototype, but 20 provisional cases do not establish superiority across real posts.",
+    "Production combines deterministic publishing rules with one selected model/prompt and guarded editorial execution. This report deliberately bypassed the rules and records their decisions separately; it does not evaluate multi-model voting.",
+    "Actual experiment: 3 local models × 2 prompts × 20 cases = 120 local inference requests; zero cloud inference requests and zero social-platform requests. No real posts or notifications were sent. All API-charge figures are zero for this local run; Server hardware/electricity costs are not measured."
+  ],
+  "generation_settings": {
+    "temperature": 0,
+    "num_predict": 400,
+    "think": false,
+    "repetitions": 1,
+    "warmup_runs": 0
+  }
+}

@@ -63,11 +63,11 @@ class LocalModel:
         p=urlparse(self.url)
         self.ready=bool(self.model and p.scheme=='http' and p.hostname in ('127.0.0.1','localhost','host.lima.internal','host.docker.internal') and not p.path and not p.query and not p.fragment and not p.username and not p.password)
 
-    def review(self,post):
+    def review(self,post,*,apply_rules=True):
         if not self.ready:raise ValueError('Local model unavailable')
         from .publishing_policy import recommendation
         rule=recommendation(post)
-        if rule:return rule
+        if apply_rules and rule:return rule
         full_text=review_text(post)
         if len(full_text)>6000:
             return dict(recommendation='needs_review',reason='The post exceeds the review limit; review its full content manually.')
@@ -93,6 +93,7 @@ class LocalModel:
         data=json.loads(raw)
         if data.get('done') is not True or data.get('error') or data.get('message',{}).get('tool_calls'):
             raise ValueError('Model response invalid')
+        self.last_usage=dict(prompt_tokens=data.get('prompt_eval_count',0),completion_tokens=data.get('eval_count',0))
         return json.loads(data['message']['content'])
 
 

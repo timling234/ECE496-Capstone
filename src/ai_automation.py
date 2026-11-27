@@ -89,7 +89,9 @@ class AutomationReviewer(Reviewer):
         if mode not in ('advice','automatic'):raise ValueError('Invalid review mode')
         cfg=self.config(db)
         if mode=='automatic' and not (cfg['auto_approve'] or cfg['auto_reject']):raise ValueError('Enable automatic approve or reject in Local AI settings first')
-        model=LocalModel(self.model.url,cfg['model'],policy=cfg['policy']) if isinstance(self.model,LocalModel) else self.model
+        from .cloud_ai import make_model
+        with closing(sqlite3.connect(db,timeout=15)) as conn:
+            model=make_model(conn,self.model,cfg) if isinstance(self.model,LocalModel) else self.model
         if not model.ready:raise ValueError('Local AI review is not configured')
         with closing(sqlite3.connect(db,timeout=15)) as conn:
             initialize(conn);posts=items(conn)
