@@ -316,9 +316,13 @@
       } else if (new URL(response.url).pathname === '/admin' && doc.querySelector('main')) {
         const note = doc.querySelector('main > .notice');
         const message = note?.textContent || 'Request accepted.'; note?.remove();
-        saved = true; replace(doc); dirty = false;
-        if(form.dataset.recipientEdit)document.querySelector('[data-recipient-input]')?.focus();
-        history.replaceState(null, '', clean(response.url)); toast(message);
+        if (new URL(response.url).searchParams.get('error') === '1') {
+          toast(message, true);
+        } else {
+          saved = true; replace(doc); dirty = false;
+          if(form.dataset.recipientEdit)document.querySelector('[data-recipient-input]')?.focus();
+          history.replaceState(null, '', clean(response.url)); toast(message);
+        }
       } else {
         toast('Your session may have expired. Sign in again to continue.', true);
       }

@@ -10,6 +10,12 @@ PROVIDERS={
     'openai':('OpenAI','https://api.openai.com/v1'),
     'openrouter':('OpenRouter','https://openrouter.ai/api/v1'),
     'deepseek':('DeepSeek','https://api.deepseek.com'),
+    'gemini':('Google Gemini','https://generativelanguage.googleapis.com/v1beta/openai'),
+    'anthropic':('Anthropic Claude','https://api.anthropic.com/v1'),
+    'groq':('Groq','https://api.groq.com/openai/v1'),
+    'mistral':('Mistral AI','https://api.mistral.ai/v1'),
+    'xai':('xAI Grok','https://api.x.ai/v1'),
+    'together':('Together AI','https://api.together.ai/v1'),
     'custom':('Other OpenAI-compatible API',''),
 }
 
@@ -42,7 +48,7 @@ def get_json(base,path,key):
         with requests.Session() as session:
             session.trust_env=False
             session.mount('https://',cloud_ai.PinnedTLSAdapter(host))
-            with session.get(endpoint,headers={'Authorization':'Bearer '+key,'Host':host},timeout=(4,7),allow_redirects=False,stream=True) as response:
+            with session.get(endpoint,headers=cloud_ai.api_headers(host,key),timeout=(4,7),allow_redirects=False,stream=True) as response:
                 if response.status_code!=200:
                     raise ValueError('API verification failed (HTTP '+str(response.status_code)+'). Check the platform and key. Nothing was added; no retry was made.')
                 raw=bytearray()

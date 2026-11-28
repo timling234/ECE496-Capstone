@@ -90,3 +90,45 @@ class NewMeetingFeatures(unittest.TestCase):
         self.assertFalse(model.review.call_args.kwargs['apply_rules'])
         self.assertNotIn('private key',json.dumps(report))
         self.assertIn('Appendix',markdown(report))
+
+    def test_claude_model_discovery_and_native_review(self):
+        from src import ai_credentials as keys
+        response=Mock(status_code=200)
+        response.__enter__=Mock(return_value=response);response.__exit__=Mock(return_value=False)
+        session=Mock();session.__enter__=Mock(return_value=session);session.__exit__=Mock(return_value=False)
+        session.get.return_value=response;session.post.return_value=response
+        endpoint=('https://93.184.216.34/v1/chat/completions','api.anthropic.com')
+        with patch.object(c,'pinned_endpoint',return_value=endpoint),patch.object(c.requests,'Session',return_value=session):
+            response.iter_content.return_value=[b'{"data":[{"id":"claude-fixture"}]}']
+            self.assertEqual(keys.add(self.conn,dict(platform='anthropic',api_key='private-fixture')),('Anthropic Claude',1))
+            self.assertTrue(session.get.call_args.args[0].endswith('/v1/models'))
+            self.assertIn('anthropic-version',session.get.call_args.kwargs['headers'])
+            response.iter_content.return_value=[json.dumps(dict(content=[dict(type='text',text='{"recommendation":"approve","reason":"Useful update"}')],stop_reason='end_turn',usage=dict(input_tokens=12,output_tokens=9))).encode()]
+            model=c.CloudModel(keys.PROVIDERS['anthropic'][1],'claude-fixture','private-fixture',POLICY)
+            self.assertEqual(model.review(dict(text='Research update',platform='linkedin'))['recommendation'],'approve')
+            args=session.post.call_args
+            self.assertTrue(args.args[0].endswith('/v1/messages'))
+            self.assertIn('system',args.kwargs['json'])
+            self.assertEqual(args.kwargs['json']['messages'][0]['role'],'user')
+            self.assertFalse(args.kwargs['allow_redirects'])
+            self.assertEqual(model.last_usage['total_tokens'],21)
+            self.assertEqual(session.post.call_count,1)
+
+    def test_failed_cloud_add_returns_settings_error_notice(self):
+        from urllib.parse import parse_qs,urlparse
+        from src import ai_credentials as keys
+        from tests.test_portal import PortalTests
+        portal=PortalTests();portal.setUp();self.addCleanup(portal.doCleanups)
+        portal.register(portal.a,'cloud-error@example.org')
+        with patch.object(keys,'get_json',side_effect=ValueError('API verification failed (HTTP 401). Check the platform and key.')) as request:
+            response=portal.post(portal.a,'/llm/connection',dict(action='add',platform='gemini',api_key='private-fixture'))
+            self.assertEqual(response.status_code,303)
+            query=parse_qs(urlparse(response.location).query)
+            self.assertEqual(query['view'],['settings']);self.assertEqual(query['error'],['1'])
+            page=portal.a.get(response.location)
+            self.assertEqual(page.status_code,200)
+            self.assertIn(b'HTTP 401',page.data);self.assertIn(b'<main',page.data)
+            self.assertNotIn(b'private-fixture',page.data)
+            for label in ['Google Gemini','Anthropic Claude','Groq','Mistral AI','xAI Grok','Together AI']:
+                self.assertIn(label.encode(),page.data)
+            self.assertEqual(request.call_count,1)

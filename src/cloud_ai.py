@@ -86,6 +86,12 @@ def pinned_endpoint(url):
     return 'https://'+authority+p.path.rstrip('/')+'/chat/completions',p.hostname
 
 
+def api_headers(host,key):
+    headers={'Authorization':'Bearer '+key,'Host':host}
+    if host=='api.anthropic.com':headers['anthropic-version']='2026-10-21'
+    return headers
+
+
 class CloudModel(LocalModel):
     def __init__(self,url,model,key,policy):
         self.url=url;self.request_model=model;self.policy=policy;self.key=key;self.ready=bool(url and model and key)
@@ -95,20 +101,34 @@ class CloudModel(LocalModel):
     def generate(self,system,content,schema,tokens=400):
         endpoint,hostname=pinned_endpoint(self.url)
         payload=dict(model=self.request_model,stream=False,temperature=0,max_tokens=tokens,messages=[{'role':'system','content':system+' Return JSON matching this schema: '+json.dumps(schema)},{'role':'user','content':content}])
+        anthropic=hostname=='api.anthropic.com'
+        if anthropic:
+            endpoint=endpoint.removesuffix('/chat/completions')+'/messages'
+            payload=dict(model=self.request_model,stream=False,max_tokens=tokens,
+                         system=payload['messages'][0]['content'],messages=payload['messages'][1:])
         self.last_usage={}
         with requests.Session() as session:
             session.trust_env=False
             session.mount('https://',PinnedTLSAdapter(hostname))
-            with session.post(endpoint,json=payload,headers={'Authorization':'Bearer '+self.key,'Host':hostname},timeout=(5,120),allow_redirects=False,stream=True) as response:
+            with session.post(endpoint,json=payload,headers=api_headers(hostname,self.key),timeout=(5,120),allow_redirects=False,stream=True) as response:
                 if response.status_code!=200:raise ValueError('Cloud AI request failed (HTTP '+str(response.status_code)+'). Check credentials, model and quota; no retry was made.')
                 raw=bytearray()
                 for chunk in response.iter_content(4096):
                     raw.extend(chunk)
                     if len(raw)>131072:raise ValueError('Cloud AI response too large')
-        data=json.loads(raw);choice=data['choices'][0]
-        if choice.get('finish_reason') not in ('stop',None) or choice['message'].get('tool_calls'):raise ValueError('Cloud AI response incomplete')
-        self.last_usage={k:v for k,v in data.get('usage',{}).items() if k in ('prompt_tokens','completion_tokens','total_tokens') and isinstance(v,int)}
-        value=choice['message']['content'].strip()
+        data=json.loads(raw)
+        if anthropic:
+            blocks=data.get('content',[])
+            if data.get('stop_reason')!='end_turn' or not blocks or any(b.get('type')!='text' for b in blocks):raise ValueError('Cloud AI response incomplete')
+            usage=data.get('usage',{})
+            self.last_usage={target:usage[source] for source,target in [('input_tokens','prompt_tokens'),('output_tokens','completion_tokens')] if isinstance(usage.get(source),int)}
+            if len(self.last_usage)==2:self.last_usage['total_tokens']=sum(self.last_usage.values())
+            value=''.join(b['text'] for b in blocks).strip()
+        else:
+            choice=data['choices'][0]
+            if choice.get('finish_reason') not in ('stop',None) or choice['message'].get('tool_calls'):raise ValueError('Cloud AI response incomplete')
+            self.last_usage={k:v for k,v in data.get('usage',{}).items() if k in ('prompt_tokens','completion_tokens','total_tokens') and isinstance(v,int)}
+            value=choice['message']['content'].strip()
         if value.startswith('```'):value=value.split('\n',1)[1].rsplit('```',1)[0].strip()
         return json.loads(value)
 

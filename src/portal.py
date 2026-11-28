@@ -397,8 +397,12 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
             reviewer.run_batch(workspace.db,g.user['id'] if g.user else 'admin',request.form.get('mode','advice'))
             return redirect('/admin?view=pending&notice=AI+batch+started.+Results+update+automatically.',303)
         except ValueError as exc:
+            if request.path=='/llm/connection':
+                return redirect('/admin?'+urlencode(dict(view='settings',error='1',notice=str(exc))),303)
             return document('Local AI request unavailable','<p>'+esc(exc)+'</p><a href="/admin?view=settings">Local AI settings</a>',400)
         except Exception:
+            if request.path=='/llm/connection':
+                return redirect('/admin?'+urlencode(dict(view='settings',error='1',notice='Could not update the API connection. Check the platform and key, then try again.')),303)
             return document('Local AI unavailable','<p>Check the local model service and try again.</p><a href="/admin?view=settings">Back to settings</a>',400)
 
     @app.get('/bluesky/client-metadata.json')
