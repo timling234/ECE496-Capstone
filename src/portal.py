@@ -348,7 +348,7 @@ def create_app(db, password, runtime=None, *, start_workers=False, google=None, 
                 from .review_ai import LocalModel
                 from .ai_evaluation import start
                 names=request.form.getlist('evaluation_models')
-                if not 1<=len(names)<=3 or len(set(names))!=len(names):raise ValueError('Select 1–3 different models')
+                if not 1<=len(names)<=12 or len(set(names))!=len(names):raise ValueError('Select 1–12 different models')
                 cfg=reviewer.config(workspace.db);selected=[]
                 try:installed=models.installed()
                 except Exception:
