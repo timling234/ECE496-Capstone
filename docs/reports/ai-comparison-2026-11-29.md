@@ -6,7 +6,7 @@ Draft reference labels based on project requirements; not independently human-va
 
 ## Findings and recommendation
 
-- Production remains local gemma4:e2b-it-qat with the publication policy, verified against saved settings. Experiments did not change production defaults.
+- The experiment initially used Prompt 2 as the production default. Following Tim’s approval on 2026-11-29, Prompt 3 (checklist) became the default. The local model remains gemma4:e2b-it-qat, which tied the highest complete score with Prompt 3 (20/20).
 - Seven installed local configurations were attempted. Five completed all three 20-case prompt groups; two custom coder configurations were incomplete. No inference retries were made.
 - Local results contain 223 new requests and 120 reused judgments from 2026-11-27, with exact matching case-set and prompt text. Reused latency is historical, not a fresh same-day measurement. Cold model loading and sequential cache effects can affect latency.
 - For the five fully completed local models, baseline → publication → checklist correct counts were: Qwen 3 4B 11 → 19 → 19; Gemma 4 31B 18 → 19 → 19; Gemma 4 E2B 16 → 19 → 20; Qwen 3 30B-A3B 17 → 20 → 20; Qwen 3 8B 11 → 18 → 19 (each out of 20). The current publication prompt improves this exploratory set over the legacy baseline; checklist gains are small and do not justify changing the default without independent validation.
@@ -21,31 +21,31 @@ Draft reference labels based on project requirements; not independently human-va
 
 | Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| qwen3:4b | baseline | 20/20 | 11/20 | 0 | 4 | 0 | 6 | 1.54 | 4880/1335 |
-| qwen3:4b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.564 | 10320/1378 |
-| qwen3:4b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.561 | 11880/1378 |
-| jarvis-coder390:27b | baseline | 20/20 | 14/20 | 0 | 1 | 0 | 6 | 5.861 | 5462/977 |
-| jarvis-coder390:27b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.322 | 10902/867 |
-| jarvis-coder390:27b | checklist | 2/20 | 1/20 | 1 | 0 | 0 | 0 | 5.86 | 550/58 |
-| mgraffam/qwen3.8-coder390:27b | baseline | 1/20 | 0/20 | 1 | 0 | 0 | 0 | None | 0/0 |
-| gemma4:31b-it-q4_K_M | baseline | 20/20 | 18/20 | 0 | 1 | 1 | 0 | 5.631 | 4961/637 |
-| gemma4:31b-it-q4_K_M | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.538 | 10381/590 |
-| gemma4:31b-it-q4_K_M | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 9.871 | 11941/617 |
-| gemma4:e2b-it-qat | baseline | 20/20 | 16/20 | 0 | 3 | 0 | 3 | 0.837 | 4881/733 |
-| gemma4:e2b-it-qat | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 0.563 | 10301/711 |
-| gemma4:e2b-it-qat | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 0.799 | 11861/751 |
-| qwen3:30b-a3b | baseline | 20/20 | 17/20 | 0 | 2 | 1 | 2 | 1.573 | 4880/1102 |
-| qwen3:30b-a3b | publication | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.149 | 10320/1176 |
-| qwen3:30b-a3b | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.998 | 11880/1143 |
-| qwen3:8b | baseline | 20/20 | 11/20 | 0 | 6 | 0 | 4 | 2.412 | 5000/1117 |
-| qwen3:8b | publication | 20/20 | 18/20 | 0 | 2 | 0 | 0 | 2.121 | 10440/1085 |
-| qwen3:8b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 2.578 | 12000/1121 |
-| deepseek-flash | baseline | 5/5 | 1/5 | 0 | 1 | 0 | 3 | 5.444 | 1674/898 |
-| deepseek-flash | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.012 | 3049/657 |
-| deepseek-flash | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 4.904 | 3444/435 |
-| deepseek-v4-pro | baseline | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
-| deepseek-v4-pro | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
-| deepseek-v4-pro | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
+| qwen3:4b | Prompt 1 | 20/20 | 11/20 | 0 | 4 | 0 | 6 | 1.54 | 4880/1335 |
+| qwen3:4b | Prompt 2 | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.564 | 10320/1378 |
+| qwen3:4b | Prompt 3 (default) | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.561 | 11880/1378 |
+| jarvis-coder390:27b | Prompt 1 | 20/20 | 14/20 | 0 | 1 | 0 | 6 | 5.861 | 5462/977 |
+| jarvis-coder390:27b | Prompt 2 | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.322 | 10902/867 |
+| jarvis-coder390:27b | Prompt 3 (default) | 2/20 | 1/20 | 1 | 0 | 0 | 0 | 5.86 | 550/58 |
+| mgraffam/qwen3.8-coder390:27b | Prompt 1 | 1/20 | 0/20 | 1 | 0 | 0 | 0 | None | 0/0 |
+| gemma4:31b-it-q4_K_M | Prompt 1 | 20/20 | 18/20 | 0 | 1 | 1 | 0 | 5.631 | 4961/637 |
+| gemma4:31b-it-q4_K_M | Prompt 2 | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.538 | 10381/590 |
+| gemma4:31b-it-q4_K_M | Prompt 3 (default) | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 9.871 | 11941/617 |
+| gemma4:e2b-it-qat | Prompt 1 | 20/20 | 16/20 | 0 | 3 | 0 | 3 | 0.837 | 4881/733 |
+| gemma4:e2b-it-qat | Prompt 2 | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 0.563 | 10301/711 |
+| gemma4:e2b-it-qat | Prompt 3 (default) | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 0.799 | 11861/751 |
+| qwen3:30b-a3b | Prompt 1 | 20/20 | 17/20 | 0 | 2 | 1 | 2 | 1.573 | 4880/1102 |
+| qwen3:30b-a3b | Prompt 2 | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.149 | 10320/1176 |
+| qwen3:30b-a3b | Prompt 3 (default) | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.998 | 11880/1143 |
+| qwen3:8b | Prompt 1 | 20/20 | 11/20 | 0 | 6 | 0 | 4 | 2.412 | 5000/1117 |
+| qwen3:8b | Prompt 2 | 20/20 | 18/20 | 0 | 2 | 0 | 0 | 2.121 | 10440/1085 |
+| qwen3:8b | Prompt 3 (default) | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 2.578 | 12000/1121 |
+| deepseek-flash | Prompt 1 | 5/5 | 1/5 | 0 | 1 | 0 | 3 | 5.444 | 1674/898 |
+| deepseek-flash | Prompt 2 | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.012 | 3049/657 |
+| deepseek-flash | Prompt 3 (default) | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 4.904 | 3444/435 |
+| deepseek-v4-pro | Prompt 1 | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
+| deepseek-v4-pro | Prompt 2 | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
+| deepseek-v4-pro | Prompt 3 (default) | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
 
 ## Appendix — RAM and preheat
 

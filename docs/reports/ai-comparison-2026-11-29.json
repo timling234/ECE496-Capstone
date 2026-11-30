@@ -6187,7 +6187,7 @@
   "cloud_requests": 30,
   "cloud_sample_cases": 5,
   "findings": [
-    "Production remains local gemma4:e2b-it-qat with the publication policy, verified against saved settings. Experiments did not change production defaults.",
+    "The experiment initially used Prompt 2 as the production default. Following Tim’s approval on 2026-11-29, Prompt 3 (checklist) became the default. The local model remains gemma4:e2b-it-qat, which tied the highest complete score with Prompt 3 (20/20).",
     "Seven installed local configurations were attempted. Five completed all three 20-case prompt groups; two custom coder configurations were incomplete. No inference retries were made.",
     "Local results contain 223 new requests and 120 reused judgments from 2026-11-27, with exact matching case-set and prompt text. Reused latency is historical, not a fresh same-day measurement. Cold model loading and sequential cache effects can affect latency.",
     "For the five fully completed local models, baseline → publication → checklist correct counts were: Qwen 3 4B 11 → 19 → 19; Gemma 4 31B 18 → 19 → 19; Gemma 4 E2B 16 → 19 → 20; Qwen 3 30B-A3B 17 → 20 → 20; Qwen 3 8B 11 → 18 → 19 (each out of 20). The current publication prompt improves this exploratory set over the legacy baseline; checklist gains are small and do not justify changing the default without independent validation.",
@@ -6286,5 +6286,6 @@
         "rss_measured_at": 1796001662.9549692
       }
     }
-  }
+  },
+  "production_default_prompt": "checklist"
 }

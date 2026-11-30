@@ -14,12 +14,12 @@ Draft project labels, not independently human validated. Small exploratory sampl
 
 | Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| deepseek-flash | baseline | 5/5 | 1/5 | 0 | 1 | 0 | 3 | 5.444 | 1674/898 |
-| deepseek-flash | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.012 | 3049/657 |
-| deepseek-flash | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 4.904 | 3444/435 |
-| deepseek-v4-pro | baseline | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
-| deepseek-v4-pro | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
-| deepseek-v4-pro | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
+| deepseek-flash | Prompt 1 | 5/5 | 1/5 | 0 | 1 | 0 | 3 | 5.444 | 1674/898 |
+| deepseek-flash | Prompt 2 | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.012 | 3049/657 |
+| deepseek-flash | Prompt 3 (default) | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 4.904 | 3444/435 |
+| deepseek-v4-pro | Prompt 1 | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
+| deepseek-v4-pro | Prompt 2 | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
+| deepseek-v4-pro | Prompt 3 (default) | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
 
 Single pass per configuration; exploratory comparison, not a statistical ranking. Expected labels are provisional and some refined-prompt examples overlap the evaluation cases; this is not a held-out generalization test. False approvals include approving cases expected to need human review. Errors and unattempted cases are not successes. Local inference has no metered API charge; Server compute cost is not measured. Cloud token totals require provider usage metadata.
 

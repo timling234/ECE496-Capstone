@@ -15,12 +15,12 @@ Draft expected label; one sample cannot establish accuracy or a performance rank
 
 | Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| deepseek-flash | baseline | 1/1 | 0/1 | 0 | 0 | 0 | 1 | 5.618 | 290/181 |
-| deepseek-flash | publication | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 3.868 | 565/149 |
-| deepseek-flash | checklist | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.528 | 644/75 |
-| deepseek-v4-pro | baseline | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 9.618 | 343/374 |
-| deepseek-v4-pro | publication | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.946 | 618/85 |
-| deepseek-v4-pro | checklist | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 4.478 | 697/86 |
+| deepseek-flash | Prompt 1 | 1/1 | 0/1 | 0 | 0 | 0 | 1 | 5.618 | 290/181 |
+| deepseek-flash | Prompt 2 | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 3.868 | 565/149 |
+| deepseek-flash | Prompt 3 (default) | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.528 | 644/75 |
+| deepseek-v4-pro | Prompt 1 | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 9.618 | 343/374 |
+| deepseek-v4-pro | Prompt 2 | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.946 | 618/85 |
+| deepseek-v4-pro | Prompt 3 (default) | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 4.478 | 697/86 |
 
 Single pass per configuration; exploratory comparison, not a statistical ranking. Expected labels are provisional and some refined-prompt examples overlap the evaluation cases; this is not a held-out generalization test. False approvals include approving cases expected to need human review. Errors and unattempted cases are not successes. Local inference has no metered API charge; Server compute cost is not measured. Cloud token totals require provider usage metadata.
 
