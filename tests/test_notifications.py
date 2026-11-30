@@ -91,3 +91,46 @@ class NotificationTests(unittest.TestCase):
             self.assertNotIn('test-secret',message.as_string())
         self.assertNotIn('password',n.settings(self.conn))
 
+
+    def test_post_events_share_one_message_per_recipient(self):
+        from src.notification_mail import message
+        events={'new_post':True,'ai_review':True,'duplicates':True}
+        n.save_settings(self.conn,True,'email','one@example.org,two@example.org',events)
+        with patch('src.notifications.time.time',return_value=100):
+            self.ingest()
+            post=demo_posts()[0];platform=post['platform'];identity=post['post_id']
+            n.queue_event(self.conn,'ai_review',platform+':'+identity,'review',platform,identity)
+            self.conn.execute('INSERT OR REPLACE INTO duplicate_candidates VALUES (?,?,?)',(platform,identity,'group-test'))
+            n.queue_event(self.conn,'duplicates','group-test','v1','duplicates','group-test')
+        rows=self.conn.execute('SELECT events_json FROM notification_outbox WHERE platform=? AND post_id=?',(platform,identity)).fetchall()
+        self.assertEqual(len(rows),2)
+        import json
+        self.assertEqual(set(json.loads(rows[0][0])),set(events))
+        with patch('src.notifications.smtp_ready',return_value=True),patch('src.notifications.send_email') as send:
+            self.assertEqual(n.deliver_pending(self.conn,now=159),0)
+            n.deliver_pending(self.conn,now=160)
+            calls=[c for c in send.call_args_list if c.args[1:]==(platform,identity)]
+            self.assertEqual(len(calls),2)
+            mail=message(*calls[0].args,**calls[0].kwargs)
+            plain=mail.get_body(preferencelist=('plain',)).get_content()
+            for event in events:self.assertIn(n.EVENTS[event][0],plain)
+            self.assertIn(post['text'][:100],plain)
+        # A late repeated review of unchanged content must not send a second mail.
+        n.queue_event(self.conn,'ai_review',platform+':'+identity,'review-again',platform,identity)
+        self.assertEqual(self.conn.execute("SELECT count(*) FROM notification_outbox WHERE platform=? AND post_id=? AND state='pending'",(platform,identity)).fetchone()[0],0)
+
+    def test_waits_for_asynchronous_ai_before_sending(self):
+        from src.review_ai import initialize
+        n.save_settings(self.conn,True,'email','admin@example.org',{'new_post':True,'ai_review':True})
+        initialize(self.conn)
+        self.conn.execute('CREATE TABLE ai_queue_preferences(id INTEGER PRIMARY KEY,enabled INTEGER)')
+        self.conn.execute('INSERT INTO ai_queue_preferences VALUES (1,1)')
+        with patch('src.notifications.time.time',return_value=100):self.ingest()
+        self.assertEqual(n.deliver_pending(self.conn,self.sender,now=161),0)
+        post=demo_posts()[0];platform=post['platform'];identity=post['post_id']
+        self.conn.execute("INSERT INTO ai_suggestions(platform,post_id,fingerprint,policy,model,status,recommendation,reason,actor,created_at) VALUES (?,?,?,'policy','model','complete','needs_review','Check this','ai',100)",(platform,identity,n._post_version(self.conn,platform,identity,review=True)))
+        n.queue_event(self.conn,'ai_review',platform+':'+identity,'v1',platform,identity)
+        self.assertEqual(n.deliver_pending(self.conn,self.sender,now=162),1)
+        self.assertEqual(set(self.sender.call_args.kwargs['details']['events']),{'new_post','ai_review'})
+        # Unavailable moderation cannot leave email blocked forever.
+        self.assertGreater(n.deliver_pending(self.conn,self.sender,now=701),0)

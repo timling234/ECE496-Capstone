@@ -1,5 +1,6 @@
 """FR-8: opt-in email outbox for newly queued review candidates. Independent code."""
 import os
+import json
 import re
 import smtplib
 import ssl
@@ -24,6 +25,42 @@ def initialize(conn):
     if 'event' not in {r[1] for r in conn.execute('PRAGMA table_info(notification_outbox)')}:
         conn.execute("ALTER TABLE notification_outbox ADD COLUMN event TEXT NOT NULL DEFAULT 'new_post'")
 
+    columns={r[1] for r in conn.execute('PRAGMA table_info(notification_outbox)')}
+    for name,definition in (('events_json',"TEXT NOT NULL DEFAULT '{}'"),('post_version',"TEXT NOT NULL DEFAULT ''"),('queued_at','REAL NOT NULL DEFAULT 0'),('ready_at','REAL NOT NULL DEFAULT 0')):
+        if name not in columns:conn.execute('ALTER TABLE notification_outbox ADD COLUMN '+name+' '+definition)
+
+
+def _post_version(conn,platform,post_id,review=False):
+    from .web_editorial import fingerprint
+    row=conn.execute('SELECT text,created_at,post_url,links_json,media_json,raw_json,metadata_json FROM posts WHERE platform=? AND post_id=?',(platform,post_id)).fetchone()
+    if not row:return ''
+    post=dict(zip(('text','created_at','post_url','links','media','raw','metadata'),row))
+    for key in ('links','media','raw','metadata'):post[key]=json.loads(post[key])
+    post['platform']=platform;post['post_id']=post_id
+    if review:
+        from .embed_review import attach,fingerprint as review_fingerprint
+        attach(conn,[post])
+        return review_fingerprint(post)
+    return fingerprint(post)
+
+
+def _enqueue(conn,config,event,platform,post_id,subject):
+    version=_post_version(conn,platform,post_id) if event!='reauth' else ''
+    now=time.time()
+    # Let ingestion, duplicate detection and asynchronous moderation contribute.
+    multiple=sum(config[e] for e in EVENTS if e!='reauth')>1
+    for address in config['recipients']:
+        row=None
+        if event!='reauth':
+            row=conn.execute("SELECT id,state,event,events_json FROM notification_outbox WHERE platform=? AND post_id=? AND lower(recipient)=lower(?) AND post_version=? AND state IN ('pending','sent') ORDER BY id DESC LIMIT 1",(platform,post_id,address,version)).fetchone()
+        if row:
+            key,state,previous,encoded=row
+            if state=='sent':continue
+            events=json.loads(encoded) or {previous:post_id}
+            events[event]=subject
+            conn.execute('UPDATE notification_outbox SET events_json=? WHERE id=?',(json.dumps(events),key))
+        else:
+            conn.execute('INSERT INTO notification_outbox(platform,post_id,recipient,event,events_json,post_version,queued_at,ready_at) VALUES (?,?,?,?,?,?,?,?)',(platform,post_id,address,event,json.dumps({event:subject}),version,now,now+60 if multiple and event!='reauth' else 0))
 
 
 def settings(conn):
@@ -80,7 +117,7 @@ def queue_candidates(conn, results):
             continue
         fresh = conn.execute('INSERT OR IGNORE INTO notification_seen VALUES (?,?)', (platform,post_id)).rowcount
         if fresh and config['enabled'] and config['new_post']:
-            conn.executemany('INSERT INTO notification_outbox(platform,post_id,recipient) VALUES (?,?,?)', [(platform,post_id,address) for address in config['recipients']])
+            _enqueue(conn,config,'new_post',platform,post_id,post_id)
 
 
 def queue_event(conn,event,subject,version='',platform='system',post_id=None):
@@ -88,7 +125,10 @@ def queue_event(conn,event,subject,version='',platform='system',post_id=None):
     config=settings(conn)
     fresh=conn.execute('INSERT OR IGNORE INTO notification_events_seen VALUES (?,?,?)',(event,subject,str(version))).rowcount
     if fresh and config['enabled'] and config[event]:
-        conn.executemany('INSERT INTO notification_outbox(platform,post_id,recipient,event) VALUES (?,?,?,?)',[(platform,post_id or subject,address,event) for address in config['recipients']])
+        if event=='duplicates':
+            for member_platform,member_id in conn.execute('SELECT platform,post_id FROM duplicate_candidates WHERE group_id=?',(post_id or subject,)).fetchall():
+                _enqueue(conn,config,event,member_platform,member_id,post_id or subject)
+        else:_enqueue(conn,config,event,platform,post_id or subject,post_id or subject)
 
 
 def queue_ai_review(conn,post,model,policy):
@@ -133,20 +173,38 @@ def deliver_pending(conn, sender=None, now=None):
     if not config['enabled'] or (sender is None and not smtp_ready()): return 0
     custom_sender=sender
     sender = sender or send_email
-    rows = conn.execute("SELECT id,platform,post_id,recipient,attempts,event FROM notification_outbox WHERE state='pending' AND next_attempt<=? ORDER BY CASE event WHEN 'ai_review' THEN 0 WHEN 'reauth' THEN 1 WHEN 'duplicates' THEN 2 ELSE 3 END,id LIMIT 10", (now,)).fetchall()
+    rows = conn.execute("SELECT id,platform,post_id,recipient,attempts,event,events_json,post_version,queued_at,ready_at FROM notification_outbox WHERE state='pending' AND next_attempt<=? ORDER BY CASE event WHEN 'ai_review' THEN 0 WHEN 'reauth' THEN 1 WHEN 'duplicates' THEN 2 ELSE 3 END,id LIMIT 10", (now,)).fetchall()
     sent = 0
-    for key,platform,post_id,recipient,attempts,event in rows:
-        if not config.get(event,False) or recipient.lower() not in {a.lower() for a in config['recipients']}:
+    for key,platform,post_id,recipient,attempts,event,encoded,version,queued_at,ready_at in rows:
+        if now<ready_at:continue
+        events={e:subject for e,subject in (json.loads(encoded) or {event:post_id}).items() if config.get(e,False)}
+        if events and event!='reauth' and version and now-queued_at<600 and any(config[e] for e in ('ai_review','ai_published','ai_rejected')):
+            from .editorial import table_exists
+            automatic=table_exists(conn,'ai_queue_preferences') and conn.execute('SELECT enabled FROM ai_queue_preferences WHERE id=1').fetchone()
+            if automatic and automatic[0]:
+                result=conn.execute("SELECT status FROM ai_suggestions WHERE platform=? AND post_id=? AND fingerprint=? ORDER BY id DESC LIMIT 1",(platform,post_id,_post_version(conn,platform,post_id,review=True))).fetchone() if table_exists(conn,'ai_suggestions') else None
+                if not result or result[0]=='running':continue
+        event=next((e for e in ('ai_review','ai_published','ai_rejected','duplicates','new_post','reauth') if e in events),event)
+        if not events or recipient.lower() not in {a.lower() for a in config['recipients']}:
             with conn:conn.execute("UPDATE notification_outbox SET state='cancelled' WHERE id=?",(key,))
             continue
         try:
             if custom_sender is None:
                 from .notification_mail import context
-                details=context(conn,event,platform,post_id)
+                contexts={e:context(conn,e,platform,subject) for e,subject in events.items()}
+                details=dict(contexts[event])
+                details['resolved']=all(item.get('resolved') for item in contexts.values())
+                if len(events)>1:
+                    details['events']=list(events)
+                    # Keep the individual post visible even for a duplicate group.
+                    post_context=context(conn,'new_post',platform,post_id)
+                    for field in ('platform','name','excerpt','original','focus_platform','focus_post'):
+                        if post_context.get(field):details[field]=post_context[field]
                 if details.get('resolved'):
                     with conn:conn.execute("UPDATE notification_outbox SET state='cancelled' WHERE id=?",(key,))
                     continue
                 sender(recipient,platform,post_id,event=event,details=details)
+            elif len(events)>1:sender(recipient,platform,post_id,event=event,details={'events':list(events)})
             elif event=='new_post':sender(recipient,platform,post_id)
             else:sender(recipient,platform,post_id,event=event)
         except Exception as error:

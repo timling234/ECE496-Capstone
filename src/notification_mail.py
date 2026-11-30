@@ -98,8 +98,14 @@ def message(recipient,platform,identity,event='new_post',details=None):
     else:
         title='New '+label+' post to review';explanation='A new update is ready in your Review Queue.'
         action='Review this post';instruction='Check the post and choose Approve or Reject.'
+    triggered=details.get('events',[])
+    if len(triggered)>1:
+        from .notifications import EVENTS
+        title='Post notifications — '+label
+        explanation='Events for this post:\n'+'\n'.join('• '+EVENTS[e][0] for e in triggered)
+        if details.get('reason'):explanation+='\n\nAI reason: '+details['reason']
     paragraphs=[account,explanation]
-    if event not in ('reauth','duplicates') and details.get('excerpt'):paragraphs.append(details['excerpt'])
+    if (triggered or event not in ('reauth','duplicates')) and details.get('excerpt'):paragraphs.append(details['excerpt'])
     if event=='duplicates':paragraphs.extend(details.get('examples',[]))
     paragraphs.append(instruction)
     original=details.get('original','');original=original if urlparse(original).scheme in ('http','https') else ''
