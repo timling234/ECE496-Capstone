@@ -86,13 +86,19 @@ def _start(db,models,slot):
 
 
 def markdown(report):
-    lines=['# ASAP model and prompt comparison','',report.get('scope','Comparison in progress.'),'',report.get('labels',''),'','## Appendix — model performance summary','','| Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out | Cost |','|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|']
+    lines=['# ASAP model and prompt comparison','',report.get('scope','Comparison in progress.'),'',report.get('labels',''),'','## Appendix — model performance summary','','| Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out |','|---|---|---:|---:|---:|---:|---:|---:|---:|---:|']
     if report.get('findings'):
         index=lines.index('## Appendix — model performance summary')
         lines[index:index]=['## Findings and recommendation','']+['- '+v for v in report['findings']]+['']
     for r in report.get('summary',[]):
         model=r['model'].replace('|','/').replace('\n',' ')
-        lines.append(f"| {model} | {r['prompt']} | {r['attempted']}/{r['total']} | {r['correct']}/{r['total']} | {r['errors']} | {r['false_approve']} | {r['false_reject']} | {r['needs_review']} | {r['mean_seconds']} | {r['prompt_tokens']}/{r['completion_tokens']} | {r['cost']} |")
+        lines.append(f"| {model} | {r['prompt']} | {r['attempted']}/{r['total']} | {r['correct']}/{r['total']} | {r['errors']} | {r['false_approve']} | {r['false_reject']} | {r['needs_review']} | {r['mean_seconds']} | {r['prompt_tokens']}/{r['completion_tokens']} |")
+    if report.get('resources'):
+        lines+=['','## Appendix — RAM and preheat','','RAM is the model runner process RSS snapshot immediately after preloading, in decimal GB. It is not peak system or GPU memory. Preheat is one empty-prompt load after unloading that model; filesystem cache may remain warm. Cloud server RAM and preheat are not exposed.','','| Model | Process RAM (GB) | Preheat (s) |','|---|---:|---:|']
+        for name,item in report['resources']['measurements'].items():
+            lines.append(f"| {name} | {item.get('resident_process_rss_gb','Unavailable')} | {item.get('preheat_seconds','Unavailable')} |")
+        for name in sorted({r['model'] for r in report.get('summary',[]) if r['model'].startswith('deepseek')}):
+            lines.append(f'| {name} | Not exposed | Not exposed |')
     lines+=['','Single pass per configuration; exploratory comparison, not a statistical ranking. Expected labels are provisional and some refined-prompt examples overlap the evaluation cases; this is not a held-out generalization test. False approvals include approving cases expected to need human review. Errors and unattempted cases are not successes. Local inference has no metered API charge; Server compute cost is not measured. Cloud token totals require provider usage metadata.','', '## Errors and disagreements','']
     for r in report.get('results',[]):
         if not r['correct']:lines.append(f"- {r['model']} / {r['prompt']} / {r['id']}: expected {r['expected']}, got {r['actual']}. {r['reason']}")

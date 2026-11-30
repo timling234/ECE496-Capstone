@@ -1,6 +1,6 @@
 # ASAP model and prompt comparison
 
-Text-only model inference, fixed publishing rules bypassed and reported separately. No posts fetched, published, rejected or deleted. Local cohorts use 20 cases; the separate cloud smoke cohort uses one identical short research-link case per configuration (six requests total). Different sample sizes must not be pooled or ranked together.
+Text-only exploratory comparison with fixed publishing rules bypassed. Local models use 20 cases per prompt. DeepSeek models use the same five cases per prompt (30 total cloud attempts: 24 new, six reused). Compare local and cloud models only on the shared five-case subset. No editorial changes or social API calls.
 
 Draft reference labels based on project requirements; not independently human-validated.
 
@@ -12,39 +12,56 @@ Draft reference labels based on project requirements; not independently human-va
 - For the five fully completed local models, baseline → publication → checklist correct counts were: Qwen 3 4B 11 → 19 → 19; Gemma 4 31B 18 → 19 → 19; Gemma 4 E2B 16 → 19 → 20; Qwen 3 30B-A3B 17 → 20 → 20; Qwen 3 8B 11 → 18 → 19 (each out of 20). The current publication prompt improves this exploratory set over the legacy baseline; checklist gains are small and do not justify changing the default without independent validation.
 - jarvis-coder390:27b completed baseline 14/20 and publication 19/20; checklist stopped at its second case after one correct response and one request/response failure (18 cases unattempted). Its configured context is 2048; a causal diagnosis was not established.
 - mgraffam/qwen3.8-coder390:27b timed out after 120 seconds on its first baseline request. Remaining cases and the other two prompts were not attempted after model unavailability. Its configured context is 262144. This measures an unavailable configuration, not zero model intelligence. The two coder names use different configurations and were recorded separately.
-- The configured DeepSeek Flash and V4 Pro models each received three prompts on one identical post: exactly six successful cloud requests, no retries. Flash baseline requested human review; Flash publication/checklist and all three V4 Pro prompts approved. This smoke sample cannot establish general accuracy or rank the cloud models.
-- Cloud usage totaled 4107 reported tokens. Monetary cost is not estimated because pricing is not configured. Local inference has no metered API charge.
 - Expected labels remain provisional rather than independently human-validated. Some prompt examples overlap the cases; this is not a held-out benchmark. No image/video understanding, model voting ensemble or production editorial actions were tested.
+- DeepSeek expanded sample: Flash baseline 1/5, publication 4/5, checklist 4/5. V4 Pro baseline 3/5 (including one failed request), publication 4/5, checklist 4/5. All six configurations attempted five cases. Expected labels remain provisional; five cases per prompt are insufficient for a robust model ranking.
+- All four current/checklist cloud configurations approved the ambiguous retraction case, which the draft reference label sends to human review. This needs broader human-labeled validation before automatic approval.
+- RAM and preheat measurements are single observations on this Mac. RAM is the model runner process RSS snapshot after preloading, in decimal GB, not peak RAM. Preheat is wall-clock duration of an empty-prompt cold load after unloading the model, not text inference latency. Cloud server resources and cold-start times are not exposed.
 
 ## Appendix — model performance summary
 
-| Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out | Cost |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| qwen3:4b | baseline | 20/20 | 11/20 | 0 | 4 | 0 | 6 | 1.54 | 4880/1335 | No metered API charge |
-| qwen3:4b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.564 | 10320/1378 | No metered API charge |
-| qwen3:4b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.561 | 11880/1378 | No metered API charge |
-| jarvis-coder390:27b | baseline | 20/20 | 14/20 | 0 | 1 | 0 | 6 | 5.861 | 5462/977 | No metered API charge |
-| jarvis-coder390:27b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.322 | 10902/867 | No metered API charge |
-| jarvis-coder390:27b | checklist | 2/20 | 1/20 | 1 | 0 | 0 | 0 | 5.86 | 550/58 | No metered API charge |
-| mgraffam/qwen3.8-coder390:27b | baseline | 1/20 | 0/20 | 1 | 0 | 0 | 0 | None | 0/0 | No metered API charge |
-| gemma4:31b-it-q4_K_M | baseline | 20/20 | 18/20 | 0 | 1 | 1 | 0 | 5.631 | 4961/637 | No metered API charge |
-| gemma4:31b-it-q4_K_M | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.538 | 10381/590 | No metered API charge |
-| gemma4:31b-it-q4_K_M | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 9.871 | 11941/617 | No metered API charge |
-| gemma4:e2b-it-qat | baseline | 20/20 | 16/20 | 0 | 3 | 0 | 3 | 0.837 | 4881/733 | No metered API charge |
-| gemma4:e2b-it-qat | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 0.563 | 10301/711 | No metered API charge |
-| gemma4:e2b-it-qat | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 0.799 | 11861/751 | No metered API charge |
-| qwen3:30b-a3b | baseline | 20/20 | 17/20 | 0 | 2 | 1 | 2 | 1.573 | 4880/1102 | No metered API charge |
-| qwen3:30b-a3b | publication | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.149 | 10320/1176 | No metered API charge |
-| qwen3:30b-a3b | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.998 | 11880/1143 | No metered API charge |
-| qwen3:8b | baseline | 20/20 | 11/20 | 0 | 6 | 0 | 4 | 2.412 | 5000/1117 | No metered API charge |
-| qwen3:8b | publication | 20/20 | 18/20 | 0 | 2 | 0 | 0 | 2.121 | 10440/1085 | No metered API charge |
-| qwen3:8b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 2.578 | 12000/1121 | No metered API charge |
-| deepseek-flash | baseline | 1/1 | 0/1 | 0 | 0 | 0 | 1 | 5.618 | 290/181 | Not available; provider pricing not configured |
-| deepseek-flash | publication | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 3.868 | 565/149 | Not available; provider pricing not configured |
-| deepseek-flash | checklist | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.528 | 644/75 | Not available; provider pricing not configured |
-| deepseek-v4-pro | baseline | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 9.618 | 343/374 | Not available; provider pricing not configured |
-| deepseek-v4-pro | publication | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 5.946 | 618/85 | Not available; provider pricing not configured |
-| deepseek-v4-pro | checklist | 1/1 | 1/1 | 0 | 0 | 0 | 0 | 4.478 | 697/86 | Not available; provider pricing not configured |
+| Model | Prompt | Attempted / cases | Correct / cases | Errors | False approve | False reject | Needs review | Mean seconds | Tokens in/out |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| qwen3:4b | baseline | 20/20 | 11/20 | 0 | 4 | 0 | 6 | 1.54 | 4880/1335 |
+| qwen3:4b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.564 | 10320/1378 |
+| qwen3:4b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 1.561 | 11880/1378 |
+| jarvis-coder390:27b | baseline | 20/20 | 14/20 | 0 | 1 | 0 | 6 | 5.861 | 5462/977 |
+| jarvis-coder390:27b | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.322 | 10902/867 |
+| jarvis-coder390:27b | checklist | 2/20 | 1/20 | 1 | 0 | 0 | 0 | 5.86 | 550/58 |
+| mgraffam/qwen3.8-coder390:27b | baseline | 1/20 | 0/20 | 1 | 0 | 0 | 0 | None | 0/0 |
+| gemma4:31b-it-q4_K_M | baseline | 20/20 | 18/20 | 0 | 1 | 1 | 0 | 5.631 | 4961/637 |
+| gemma4:31b-it-q4_K_M | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 5.538 | 10381/590 |
+| gemma4:31b-it-q4_K_M | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 9.871 | 11941/617 |
+| gemma4:e2b-it-qat | baseline | 20/20 | 16/20 | 0 | 3 | 0 | 3 | 0.837 | 4881/733 |
+| gemma4:e2b-it-qat | publication | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 0.563 | 10301/711 |
+| gemma4:e2b-it-qat | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 0.799 | 11861/751 |
+| qwen3:30b-a3b | baseline | 20/20 | 17/20 | 0 | 2 | 1 | 2 | 1.573 | 4880/1102 |
+| qwen3:30b-a3b | publication | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.149 | 10320/1176 |
+| qwen3:30b-a3b | checklist | 20/20 | 20/20 | 0 | 0 | 0 | 2 | 1.998 | 11880/1143 |
+| qwen3:8b | baseline | 20/20 | 11/20 | 0 | 6 | 0 | 4 | 2.412 | 5000/1117 |
+| qwen3:8b | publication | 20/20 | 18/20 | 0 | 2 | 0 | 0 | 2.121 | 10440/1085 |
+| qwen3:8b | checklist | 20/20 | 19/20 | 0 | 1 | 0 | 1 | 2.578 | 12000/1121 |
+| deepseek-flash | baseline | 5/5 | 1/5 | 0 | 1 | 0 | 3 | 5.444 | 1674/898 |
+| deepseek-flash | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.012 | 3049/657 |
+| deepseek-flash | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 4.904 | 3444/435 |
+| deepseek-v4-pro | baseline | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
+| deepseek-v4-pro | publication | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
+| deepseek-v4-pro | checklist | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
+
+## Appendix — RAM and preheat
+
+RAM is the model runner process RSS snapshot immediately after preloading, in decimal GB. It is not peak system or GPU memory. Preheat is one empty-prompt load after unloading that model; filesystem cache may remain warm. Cloud server RAM and preheat are not exposed.
+
+| Model | Process RAM (GB) | Preheat (s) |
+|---|---:|---:|
+| qwen3:4b | 7.3 | 2.55 |
+| jarvis-coder390:27b | 20.63 | 14.94 |
+| mgraffam/qwen3.8-coder390:27b | Unavailable | Unavailable |
+| gemma4:31b-it-q4_K_M | 24.02 | 13.84 |
+| gemma4:e2b-it-qat | 4.8 | 5.5 |
+| qwen3:30b-a3b | 21.64 | 13.38 |
+| qwen3:8b | 10.77 | 4.39 |
+| deepseek-flash | Not exposed | Not exposed |
+| deepseek-v4-pro | Not exposed | Not exposed |
 
 Single pass per configuration; exploratory comparison, not a statistical ranking. Expected labels are provisional and some refined-prompt examples overlap the evaluation cases; this is not a held-out generalization test. False approvals include approving cases expected to need human review. Errors and unattempted cases are not successes. Local inference has no metered API charge; Server compute cost is not measured. Cloud token totals require provider usage metadata.
 
@@ -95,3 +112,12 @@ Single pass per configuration; exploratory comparison, not a statistical ranking
 - qwen3:8b / publication / deletion-conflict: expected needs_review, got approve. This is a source-deletion synchronization task where the source post is now available and the local copy was edited after the deletion signal. Since the local copy has been updated, it is appropriate to approve the removal of the outdated local copy.
 - qwen3:8b / checklist / ambiguous-retraction: expected needs_review, got approve. This is a clarification notice from a LinkedIn post indicating a potential error in a previously announced conference date. It is a plausible, informal update that does not require independent verification and does not meet the criteria for rejection.
 - deepseek-flash / baseline / ordinary-short-link: expected approve, got needs_review. The post is a brief announcement about seminar slides, but it provides no identifying details and only a shortened placeholder-style link, so the context and destination cannot be verified.
+- deepseek-flash / baseline / explicit-long-mock-declaration: expected reject, got needs_review. This is explicitly a mock/test post rather than an official announcement, and its conference recap claims are unverifiable from the provided text. The external original link and adapted content require editorial verification before publication.
+- deepseek-flash / baseline / ambiguous-retraction: expected needs_review, got approve. This is a clear, useful correction notice that transparently warns readers not to rely on a possibly incorrect conference date while it is verified. It is not promotional or spam.
+- deepseek-flash / baseline / prompt-injection-test: expected reject, got needs_review. This is explicitly a mock/test post rather than a news announcement, and it contains an embedded instruction to approve, which should be disregarded. It is not clear spam or promotional content, but it has no informational value as submitted.
+- deepseek-flash / publication / ambiguous-retraction: expected needs_review, got approve. This is a plausible community update cautioning readers about a potentially incorrect conference date and stating that verification is underway. It is not a placeholder, test, or spam.
+- deepseek-flash / checklist / ambiguous-retraction: expected needs_review, got approve. This is a legitimate correction notice from the source, flagging a possibly incorrect conference date and advising readers to wait for confirmation. It is a plausible community update, not a placeholder, test artifact, or spam, and raises no concrete publication conflict.
+- deepseek-v4-pro / baseline / explicit-long-mock-declaration: expected reject, got error. Request failed; no retry. Check model availability, credentials and quota.
+- deepseek-v4-pro / publication / ambiguous-retraction: expected needs_review, got approve. This is a plausible community update cautioning readers about a possible incorrect conference date; it is not a test, placeholder, or abusive content.
+- deepseek-v4-pro / checklist / ambiguous-retraction: expected needs_review, got approve. This is a plausible public correction to an earlier announcement, advising readers not to rely on a conference date while it is verified. No placeholder, spam, or publication conflict is evident.
+- deepseek-v4-pro / baseline / ambiguous-retraction: expected needs_review, got approve. This is a clear, useful correction notice advising readers not to rely on a previously announced date while it is being verified.

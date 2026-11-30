@@ -1,0 +1,87 @@
+{
+  "method": "Single cold load per available local model. Unload that model, verify absent from /api/ps, then load with empty prompt. Memory is Ollama /api/ps size in decimal GB (10^9 bytes), allocated model/runtime memory including GPU on this unified-memory Mac, not process RSS or peak RAM. Preheat is wall time for the cold load request, not inference latency. Cloud provider RAM and cold-start are not exposed. Model process RAM is separately measured as macOS ps RSS of the single llama-server immediately after an empty-prompt preload. RSS is a snapshot, not peak system RAM, and may differ from unified GPU allocation. Preheat is the earlier cold load measurement; RAM sampling adds no text judgments.",
+  "measurements": {
+    "qwen3:4b": {
+      "status": "measured",
+      "allocated_bytes": 7636118404,
+      "allocated_gb": 7.64,
+      "gpu_bytes": 7636118404,
+      "context_length": 32768,
+      "preheat_seconds": 2.55,
+      "load_duration_ns": null,
+      "measured_at": 1796001498.093622,
+      "resident_process_rss_bytes": 7300595712,
+      "resident_process_rss_gb": 7.3,
+      "rss_measured_at": 1796001754.430497
+    },
+    "jarvis-coder390:27b": {
+      "status": "measured",
+      "allocated_bytes": 20077294385,
+      "allocated_gb": 20.08,
+      "gpu_bytes": 20077294385,
+      "context_length": 2048,
+      "preheat_seconds": 14.94,
+      "load_duration_ns": null,
+      "measured_at": 1796001513.047008,
+      "resident_process_rss_bytes": 20630044672,
+      "resident_process_rss_gb": 20.63,
+      "rss_measured_at": 1796001620.772384
+    },
+    "mgraffam/qwen3.8-coder390:27b": {
+      "status": "unavailable",
+      "reason": "Prior evaluation cold request timed out at 120 seconds; not repeated."
+    },
+    "gemma4:31b-it-q4_K_M": {
+      "status": "measured",
+      "allocated_bytes": 2410980309,
+      "allocated_gb": 2.41,
+      "gpu_bytes": 2410980309,
+      "context_length": 32768,
+      "preheat_seconds": 13.84,
+      "load_duration_ns": null,
+      "measured_at": 1796001526.918556,
+      "resident_process_rss_bytes": 24018403328,
+      "resident_process_rss_gb": 24.02,
+      "rss_measured_at": 1796001636.5120032
+    },
+    "gemma4:e2b-it-qat": {
+      "status": "measured",
+      "allocated_bytes": 3784824585,
+      "allocated_gb": 3.78,
+      "gpu_bytes": 3784824585,
+      "context_length": 32768,
+      "preheat_seconds": 5.5,
+      "load_duration_ns": null,
+      "measured_at": 1796001532.460124,
+      "resident_process_rss_bytes": 4796383232,
+      "resident_process_rss_gb": 4.8,
+      "rss_measured_at": 1796001642.327848
+    },
+    "qwen3:30b-a3b": {
+      "status": "measured",
+      "allocated_bytes": 21757197024,
+      "allocated_gb": 21.76,
+      "gpu_bytes": 21757197024,
+      "context_length": 32768,
+      "preheat_seconds": 13.38,
+      "load_duration_ns": null,
+      "measured_at": 1796001545.8493462,
+      "resident_process_rss_bytes": 21636595712,
+      "resident_process_rss_gb": 21.64,
+      "rss_measured_at": 1796001658.274594
+    },
+    "qwen3:8b": {
+      "status": "measured",
+      "allocated_bytes": 9930161520,
+      "allocated_gb": 9.93,
+      "gpu_bytes": 9930161520,
+      "context_length": 32768,
+      "preheat_seconds": 4.39,
+      "load_duration_ns": null,
+      "measured_at": 1796001550.256583,
+      "resident_process_rss_bytes": 10770055168,
+      "resident_process_rss_gb": 10.77,
+      "rss_measured_at": 1796001662.9549692
+    }
+  }
+}

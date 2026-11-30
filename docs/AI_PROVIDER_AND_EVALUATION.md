@@ -21,7 +21,9 @@ No real email needs to be sent to validate recipient fan-out. Focused offline ch
 ## Recorded comparison — 2026-11-29
 
 - [Local model comparison and appendix](reports/ai-comparison-2026-11-29.md): all installed local model configurations, with the three prompts above. Exact previous results are reused where available; failures and unattempted cases are explicitly disclosed.
-- [DeepSeek six-request sample and appendix](reports/ai-cloud-sample-2026-11-29.md): `deepseek-flash` and `deepseek-v4-pro`, three prompts each, using one identical short research-link post. Exactly six successful cloud requests, no retries. This is a smoke comparison, not an accuracy benchmark.
+- [DeepSeek expanded comparison and appendix](reports/ai-cloud-expanded-2026-11-29.md): `deepseek-flash` and `deepseek-v4-pro`, three prompts each, using the same five cases. Exactly 30 attempts (24 new, six reused), including one failed request; no retries. The five cases cover ordinary short links, research about testing, explicit mock content, uncertain retractions and prompt injection. Labels are provisional and the sample is small.
 - The current publication policy remains the production default. These experiments do not activate another model or change the review policy.
 
 Reproduce the local comparison with `.venv/bin/python run_ai_comparison.py --output docs/reports/ai-comparison-2026-11-29.json --reuse docs/reports/ai-comparison-2026-11-27.json`. The runner checkpoints results and reuses complete, successful configurations only when the prompt and case-set hashes match. Reused historical latency is not a fresh same-day measurement. A model failure stops that configuration/model without retrying.
+
+RAM and preheat observations are recorded in `docs/reports/ai-model-resources-2026-11-29.json` and included in the combined report. RAM uses model runner RSS after preload (decimal GB, not peak RAM). Cold-model preload wall time excludes text inference; filesystem cache may remain warm. Cloud server RAM/preheat are unavailable. The appendix omits the unavailable monetary-cost column.
