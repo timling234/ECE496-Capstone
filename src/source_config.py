@@ -25,7 +25,7 @@ def configure_source(config, fields, key=None):
     account=fields.get('account','').strip()
     interval=int(fields.get('interval_seconds') or 1800)
     if not 1<=interval<=31536000:raise ValueError('Interval must be 1–31536000 seconds')
-    page_size=int(fields.get('page_size') or (existing or {}).get('page_size',5))
+    page_size=int(fields.get('page_size') or (existing or {}).get('page_size',100 if platform=='linkedin' else 5))
     if existing and existing.get('draft'):
         if enabled:raise ValueError('Authenticate this source before enabling retrieval')
         if account:raise ValueError('Authenticate to select this source account')
@@ -58,7 +58,7 @@ def add_platform(config,platform):
         raise ValueError('Unsupported provider')
     draft=next((s for s in config['sources'] if s['platform']==platform and not s.get('account')),None)
     if draft is None:
-        draft=dict(platform=platform,account='',enabled=False,interval_seconds=1800,page_size=5)
+        draft=dict(platform=platform,account='',enabled=False,interval_seconds=1800,page_size=100 if platform=='linkedin' else 5)
         config['sources'].append(draft)
     draft.setdefault('account','')
     draft.setdefault('name',platform)

@@ -59,6 +59,17 @@ class OperationsTests(unittest.TestCase):
         result=self.runtime.fetch_now('bluesky');self.assertEqual(result['new'],0)
         with closing(sqlite3.connect(self.db)) as conn:self.assertEqual(publishable(conn),[])
 
+    def test_stored_count_updates_on_delete_without_rewriting_last_fetch(self):
+        self.runtime.fetch_now('bluesky')
+        before=self.runtime.snapshot()[0]
+        self.assertEqual(before['stored_count'],1)
+        from src.web_editorial import bulk_action,items
+        with closing(sqlite3.connect(self.db)) as conn:
+            p=items(conn)[0];bulk_action(conn,[(p['platform'],p['post_id'])],'delete')
+        after=self.runtime.snapshot()[0]
+        self.assertEqual(after['stored_count'],0)
+        self.assertEqual((after['fetched_count'],after['new_count']),(before['fetched_count'],before['new_count']))
+
     def test_fetch_now_queue_and_worker_shutdown(self):
         """Verifies FR-1/7: app-owned queue starts/stops without another process."""
         self.assertTrue(self.runtime.request_fetch('bluesky'))

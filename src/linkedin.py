@@ -8,7 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlparse, quote
+from urllib.parse import urlencode, urlparse, quote, parse_qs
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from .linkedin_text import decode as plain_text
 
@@ -373,21 +373,41 @@ class LinkedInProvider:
     def fetch(self, checkpoint):
         from .providers import FetchBatch
         token = self.credentials.access_token(self.connection)
+        elements={};start=0
         try:
-            data = self.request('https://api.linkedin.com/rest/posts?' + urlencode({
-                'q': 'author', 'author': 'urn:li:organization:' + self.account,
-                'count': self.page_size, 'sortBy': 'LAST_MODIFIED'}), token=token)
+            for page in range(20):
+                data=self.request('https://api.linkedin.com/rest/posts?'+urlencode({
+                    'q':'author','author':'urn:li:organization:'+self.account,
+                    'count':self.page_size,'sortBy':'LAST_MODIFIED','start':start}),token=token)
+                if not isinstance(data.get('elements'),list):raise ValueError('LinkedIn returned an invalid post list')
+                current=data['elements']
+                for item in current:
+                    if item.get('author')!='urn:li:organization:'+self.account:raise ValueError('LinkedIn returned a different organization')
+                    if not isinstance(item.get('id'),str):raise ValueError('Invalid LinkedIn post identity')
+                    elements.setdefault(item['id'],item)
+                paging=data.get('paging') or {};following=None
+                for link in paging.get('links',[]):
+                    if link.get('rel')!='next':continue
+                    target=urlparse(link.get('href',''))
+                    # Never forward a token to a provider-supplied URL. Only a
+                    # validated next offset is copied into our fixed endpoint.
+                    if target.scheme not in ('','https') or target.netloc not in ('','api.linkedin.com') or target.path!='/rest/posts':continue
+                    values=parse_qs(target.query).get('start',[])
+                    if len(values)!=1 or not values[0].isascii() or not values[0].isdigit():raise ValueError('Invalid LinkedIn pagination offset')
+                    following=int(values[0]);break
+                total=paging.get('total')
+                if following is None and type(total) is int and current and start+len(current)<total:
+                    following=start+(paging.get('count') if type(paging.get('count')) is int and paging['count']>0 else len(current))
+                if following is None:break
+                if following<=start or following>100000:raise ValueError('Non-advancing LinkedIn pagination')
+                if page==19:raise ValueError('LinkedIn history exceeds the fetch page limit')
+                start=following
         except HTTPError as error:
-            if error.code == 401:
-                self.credentials.invalidate(self.connection)
+            if error.code==401:self.credentials.invalidate(self.connection)
             raise
-        if not isinstance(data.get('elements'), list):
-            raise ValueError('LinkedIn returned an invalid post list')
-        elements=data['elements']
-        for item in elements:
-            if item.get('author')!='urn:li:organization:'+self.account:raise ValueError('LinkedIn returned a different organization')
         from .linkedin_reposts import hydrate
-        posts=hydrate(self,[p for p in elements if p.get('lifecycleState')=='PUBLISHED'],token)
-        # One recent window and at most one media batch. No pagination or retries.
-        newest = max((p['raw'].get('lastModifiedAt', 0) for p in posts), default=0)
+        published=[p for p in elements.values() if p.get('lifecycleState')=='PUBLISHED']
+        posts=[]
+        for offset in range(0,len(published),100):posts.extend(hydrate(self,published[offset:offset+100],token))
+        newest=max((p['raw'].get('lastModifiedAt',0) for p in posts),default=0)
         return FetchBatch(posts, str(newest) if newest else checkpoint)

@@ -157,10 +157,20 @@ class AppRuntime:
         with closing(sqlite3.connect(self.db,timeout=15)) as conn:
             init_profiles(conn)
             profiles={(a,b):name for a,b,name in conn.execute('SELECT platform,account_id,name FROM source_profiles')}
+            from .source_sync import initialize as init_checks
+            init_checks(conn)
+            counts={}
+            for source in config['sources']:
+                platform=source['platform'];account=source.get('account','');key=platform+':'+account
+                counts[key]=conn.execute("""SELECT COUNT(*) FROM posts p WHERE p.platform=? AND
+                    (p.account_id=? OR p.account_id=? OR EXISTS
+                     (SELECT 1 FROM source_post_checks c WHERE c.source_key=? AND c.platform=p.platform AND c.post_id=p.post_id))""",
+                    (platform,account,source.get('authorized_account') or account,key)).fetchone()[0]
+
         rows=[]
         for source in config['sources']:
             platform=source['platform'];key=platform+':'+source.get('account','')
-            row=dict(source);row.update(states.get(key,{}))
+            row=dict(source);row.update(states.get(key,{}));row['stored_count']=counts.get(key,0)
             row['label']=profiles.get((platform,source.get('authorized_account') or source.get('account'))) or profiles.get((platform,source.get('account'))) or row.get('label')
             row['authentication']=authentication(row,self.config_path.parent)
             if row['authentication']=='Authenticated' and platform in ('x','linkedin') and (row.get('error_type')=='ReconnectRequired' or row.get('error_code')==401):

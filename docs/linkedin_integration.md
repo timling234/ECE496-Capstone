@@ -46,8 +46,8 @@ keys client_id, client_secret, redirect_uri. Never commit actual credentials.
    Multiple unfamiliar Pages still require explicit selection. The Page list
    is cached during selection; refreshing the screen does not call LinkedIn again.
    If names are not returned, the numeric Page ID and View Page link identify it.
-5. The source is saved with polling DISABLED. Click Fetch Now to pull one recent
-   page (up to 100 posts) into the Store and administrator Review Queue.
+5. The source is saved with polling DISABLED. Click Fetch Now to pull authorized published history
+   through paginated requests into the Store and administrator Review Queue.
 6. To connect another Page, repeat Authenticate; connections may share the same
    authorized member, but every chosen Page must appear in the authorization's
    eligible Page list. Existing Page reconnection preserves names, intervals, page sizes and polling switches.
@@ -67,10 +67,10 @@ requires an explicit publishing action even after the shared connection is autho
   requires reconnection when refresh is unavailable.
 - Load my Pages makes one organizationAcls request. Load more is explicit when
   LinkedIn indicates another page. Repeat screen views reuse the cached response.
-- Fetch Now makes one posts request, no implicit retries, pagination, or media calls.
+- Fetch Now reads each available author-history page, then hydrates original posts and media metadata in bounded batches; there are no implicit retries.
   A due credential refresh can add one token-endpoint request before the post GET.
-- Pulls read a recent window of at most 100 posts, sorted by last modification.
-  This is not a full historical sync: a burst larger than the window can be missed.
+- Each author-history page contains up to 100 items, sorted by last modification.
+  Next-page offsets are followed; a 20-page bound fails explicitly if more pages remain.
 - Text, original permalink, timestamps, article links, content metadata and raw
   payload are retained. Image/video URNs stay in metadata; binaries are not fetched.
 - Native post URNs are upserted; a repeated pull updates content without duplicate rows.
@@ -105,7 +105,7 @@ This change does not deploy the application or publish content back to LinkedIn.
 Tests use temporary local databases and mocked provider data, not real credentials
 or LinkedIn quota. Coverage includes callback state/cookie/session binding, replay
 and denial, Page selection allowlisting, source persistence, default-disabled polling,
-one-page fetching, idempotent Store writes, refresh expiry, 401/429, credential
+paginated fetching, idempotent Store writes, refresh expiry, 401/429, credential
 redaction, and approval/withdrawal visibility in the local Feed.
 
 Official references:
@@ -160,3 +160,9 @@ Sources → Authenticate first opens an account-choice panel. Users can explicit
 For native reposts whose original body is API-inaccessible, the AI batch worker can read the public wrapper embed's original-commentary element, requiring its reshare URN to match the stored original/parent. This is anonymous HTML retrieval, not an extension of API permissions. No login cookies or redirects are used. HTML is untrusted data, never executed or passed as instructions. Extraction failures retain human review; successful evidence is cached separately for six hours (failures thirty minutes), invalidated by source changes. Requests have strict response-size/time limits and no automatic retries.
 
 This evidence supplies text only to the local model, including duplicate-group review. It does not assert that photos/videos have been analyzed, alter API provenance or existing human approvals. Native iframes remain the display renderer. Review favors plausible substantive reposts, with explicit test artifacts still rejected. Automated action still requires the workspace's existing settings and concurrency checks.
+
+## History pagination and current source counts — 2026-11-30
+
+LinkedIn fetches now follow the author finder's next-page offsets, including short pages with a next link. Every request uses our fixed HTTPS endpoint and the configured organization; provider-supplied URLs never receive credentials. Results are deduplicated by post ID before hydration. A failed page or a non-advancing offset fails the fetch without returning a partial batch or advancing the checkpoint. A maximum of 20 pages bounds each fetch; reaching that bound with more history raises an error instead of silently reporting a complete history. Fresh LinkedIn source drafts default to 100 posts per request. Existing custom page sizes remain valid and control page size, not the total history fetched.
+
+Sources shows a live `posts stored` count computed from local records and source associations. Individual/bulk deletion changes that count on the next status render. `Last fetch` counters remain explicitly historical. Remote disappearance still follows the existing deletion-review workflow; a missing timeline entry alone does not delete stored content.

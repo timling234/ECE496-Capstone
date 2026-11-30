@@ -115,6 +115,28 @@ class LinkedInTests(unittest.TestCase):
         self.assertEqual(self.calls,[])
         with self.assertRaises(ValueError):self.credentials.save_grant(dict(access_token='no-scope',expires_in=60,scope='r_basicprofile'))
 
+    def test_short_page_follows_offset_and_deduplicates_full_history(self):
+        connection=self.grant();calls=[]
+        def request(url,**kwargs):
+            calls.append(url);start=int(parse_qs(urlparse(url).query)['start'][0])
+            if start==0:return dict(elements=[dict(POST)],paging={'links':[{'rel':'next','href':'https://api.linkedin.com/rest/posts?start=5&count=5'}]})
+            self.assertEqual(start,5)
+            return dict(elements=[dict(POST),dict(POST,id='urn:li:share:124',lastModifiedAt=POST['lastModifiedAt']+1)],paging={'links':[]})
+        batch=LinkedInProvider('143906318',connection,self.credentials,page_size=5,request=request).fetch('old-checkpoint')
+        self.assertEqual(len(calls),2);self.assertEqual(len(batch.posts),2)
+        self.assertEqual(batch.checkpoint,str(POST['lastModifiedAt']+1))
+        self.assertTrue(all(url.startswith('https://api.linkedin.com/rest/posts?') for url in calls))
+
+    def test_pagination_loop_and_second_page_error_do_not_return_partial_batch(self):
+        connection=self.grant()
+        def request(url,**kwargs):
+            start=int(parse_qs(urlparse(url).query)['start'][0])
+            if start:raise HTTPError(url,429,'limited',{'Retry-After':'60'},None)
+            return dict(elements=[dict(POST)],paging={'links':[{'rel':'next','href':'/rest/posts?start=5'}]})
+        with self.assertRaises(HTTPError):LinkedInProvider('143906318',connection,self.credentials,request=request).fetch(None)
+        with self.assertRaises(ValueError):
+            LinkedInProvider('143906318',connection,self.credentials,request=lambda *a,**k:dict(elements=[dict(POST)],paging={'links':[{'rel':'next','href':'/rest/posts?start=0'}]})).fetch(None)
+
     def test_one_pull_is_one_page_no_media_no_following_provider_links(self):
         connection=self.grant();self.calls.clear()
         provider=LinkedInProvider('143906318',connection,self.credentials,request=self.request)
