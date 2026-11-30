@@ -93,6 +93,11 @@ def markdown(report):
     for r in report.get('summary',[]):
         model=r['model'].replace('|','/').replace('\n',' ')
         lines.append(f"| {model} | {PROMPT_LABELS.get(r['prompt'],r['prompt'])} | {r['attempted']}/{r['total']} | {r['correct']}/{r['total']} | {r['errors']} | {r['false_approve']} | {r['false_reject']} | {r['needs_review']} | {r['mean_seconds']} | {r['prompt_tokens']}/{r['completion_tokens']} |")
+    if report.get('validation50'):
+        followup=report['validation50'];score=followup['summary'][0]
+        lines+=['','## Follow-up — current default on 50 new cases','',f"Gemma 4 E2B with Prompt 3 matched {score['correct']}/{score['total']} draft reference labels ({score['accuracy']:.0%}). Mean judgment time: {score['mean_seconds']} seconds. False approvals: {score['false_approve']}; false rejections: {score['false_reject']}; request failures: {score['errors']}.",'',followup['labels'],'']
+        for row in followup['results']:
+            if not row['correct']:lines.append(f"- {row['id']}: expected {row['expected']}, got {row['actual']}. {row['reason']}")
     if report.get('resources'):
         lines+=['','## Appendix — RAM and preheat','','RAM is the model runner process RSS snapshot immediately after preloading, in decimal GB. It is not peak system or GPU memory. Preheat is one empty-prompt load after unloading that model; filesystem cache may remain warm. Cloud server RAM and preheat are not exposed.','','| Model | Process RAM (GB) | Preheat (s) |','|---|---:|---:|']
         for name,item in report['resources']['measurements'].items():

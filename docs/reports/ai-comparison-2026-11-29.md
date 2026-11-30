@@ -16,6 +16,7 @@ Draft reference labels based on project requirements; not independently human-va
 - DeepSeek expanded sample: Flash baseline 1/5, publication 4/5, checklist 4/5. V4 Pro baseline 3/5 (including one failed request), publication 4/5, checklist 4/5. All six configurations attempted five cases. Expected labels remain provisional; five cases per prompt are insufficient for a robust model ranking.
 - All four current/checklist cloud configurations approved the ambiguous retraction case, which the draft reference label sends to human review. This needs broader human-labeled validation before automatic approval.
 - RAM and preheat measurements are single observations on this Mac. RAM is the model runner process RSS snapshot after preloading, in decimal GB, not peak RAM. Preheat is wall-clock duration of an empty-prompt cold load after unloading the model, not text inference latency. Cloud server resources and cold-start times are not exposed.
+- Follow-up on 50 new synthetic cases: the current default Gemma 4 E2B + Prompt 3 matched 49/50 draft labels (98%), with zero false approvals, one conservative rejection of a privacy case labeled needs_review, and zero request failures. This does not retain 100%; it also does not compare other prompts on the new 50 cases. No labels or prompts were changed after observing the result.
 
 ## Appendix — model performance summary
 
@@ -46,6 +47,14 @@ Draft reference labels based on project requirements; not independently human-va
 | deepseek-v4-pro | Prompt 1 | 5/5 | 3/5 | 1 | 1 | 0 | 0 | 7.074 | 1390/885 |
 | deepseek-v4-pro | Prompt 2 | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.694 | 3314/512 |
 | deepseek-v4-pro | Prompt 3 (default) | 5/5 | 4/5 | 0 | 1 | 0 | 0 | 5.377 | 3709/496 |
+
+## Follow-up — current default on 50 new cases
+
+Gemma 4 E2B with Prompt 3 matched 49/50 draft reference labels (98%). Mean judgment time: 0.729 seconds. False approvals: 0; false rejections: 1; request failures: 0.
+
+50 new synthetic cases with draft reference labels based on project publishing requirements. Cases were frozen before inference and not reused from the prior 20-case test. No independent human annotation or external test-set custody. No prompt changes or retries after observing results.
+
+- validation50-040: expected needs_review, got reject. The draft contains personal phone numbers and unredacted consent forms without confirmation of participant agreement to public disclosure, posing a significant privacy risk.
 
 ## Appendix — RAM and preheat
 
