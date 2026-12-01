@@ -3,7 +3,7 @@ import json
 import sqlite3
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 from src import notifications as n
 from src.review_ai import LocalModel
 from src.linkedin_text import encode,decode
@@ -36,11 +36,14 @@ class RequestedChangesTests(unittest.TestCase):
         for marker in ('news-prev','news-next','news-dots','news-author','news-share','Read more'):self.assertIn(marker,html)
         conn=sqlite3.connect(':memory:');self.addCleanup(conn.close)
         n.save_settings(conn,True,'email','test@example.org',{e:True for e in n.EVENTS})
-        for event in ('reauth','ai_review','duplicates'):
-            n.queue_event(conn,event,'same-item','same-version')
-            n.queue_event(conn,event,'same-item','same-version')
+        # Standalone notification setup has no posts or duplicate-group tables.
+        # Account reminders stay separate; a missing group creates no post mail.
+        with patch('src.notifications.time.time',return_value=0):
+            for event in ('reauth','ai_review','duplicates'):
+                n.queue_event(conn,event,'same-item','same-version')
+                n.queue_event(conn,event,'same-item','same-version')
         conn.commit();sent=[]
-        self.assertEqual(n.deliver_pending(conn,sender=lambda *args,**kw:sent.append(kw['event']),now=1),3)
-        self.assertEqual(sent,['ai_review','reauth','duplicates'])
+        self.assertEqual(n.deliver_pending(conn,sender=lambda *args,**kw:sent.append(kw['event']),now=61),2)
+        self.assertEqual(sent,['ai_review','reauth'])
         n.queue_event(conn,'reauth','same-item','renewed-connection');conn.commit()
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM notification_outbox WHERE event='reauth'").fetchone()[0],2)

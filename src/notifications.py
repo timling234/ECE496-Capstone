@@ -32,6 +32,8 @@ def initialize(conn):
 
 def _post_version(conn,platform,post_id,review=False):
     from .web_editorial import fingerprint
+    from .editorial import table_exists
+    if not table_exists(conn,'posts'):return ''
     row=conn.execute('SELECT text,created_at,post_url,links_json,media_json,raw_json,metadata_json FROM posts WHERE platform=? AND post_id=?',(platform,post_id)).fetchone()
     if not row:return ''
     post=dict(zip(('text','created_at','post_url','links','media','raw','metadata'),row))
@@ -52,7 +54,7 @@ def _enqueue(conn,config,event,platform,post_id,subject):
     for address in config['recipients']:
         row=None
         if event!='reauth':
-            row=conn.execute("SELECT id,state,event,events_json FROM notification_outbox WHERE platform=? AND post_id=? AND lower(recipient)=lower(?) AND post_version=? AND state IN ('pending','sent') ORDER BY id DESC LIMIT 1",(platform,post_id,address,version)).fetchone()
+            row=conn.execute("SELECT id,state,event,events_json FROM notification_outbox WHERE platform=? AND post_id=? AND lower(recipient)=lower(?) AND post_version=? AND event!='reauth' AND state IN ('pending','sent') ORDER BY id DESC LIMIT 1",(platform,post_id,address,version)).fetchone()
         if row:
             key,state,previous,encoded=row
             if state=='sent':continue
@@ -126,6 +128,8 @@ def queue_event(conn,event,subject,version='',platform='system',post_id=None):
     fresh=conn.execute('INSERT OR IGNORE INTO notification_events_seen VALUES (?,?,?)',(event,subject,str(version))).rowcount
     if fresh and config['enabled'] and config[event]:
         if event=='duplicates':
+            from .editorial import table_exists
+            if not table_exists(conn,'duplicate_candidates'):return
             for member_platform,member_id in conn.execute('SELECT platform,post_id FROM duplicate_candidates WHERE group_id=?',(post_id or subject,)).fetchall():
                 _enqueue(conn,config,event,member_platform,member_id,post_id or subject)
         else:_enqueue(conn,config,event,platform,post_id or subject,post_id or subject)
